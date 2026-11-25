@@ -107,6 +107,73 @@ runIntegration('Identity và Catalog API với PostgreSQL thật', () => {
         expect(logout.status).toBe(200);
     });
 
+    it('từ chối email trùng và đăng nhập sai mật khẩu', async () => {
+        const email = `test.duplicate.${marker}@bloomcraft.local`;
+        const password = 'Valid@Test123';
+        const payload = { email, password, fullName: `TEST Duplicate ${marker}` };
+
+        const first = await request(app).post('/api/v1/identity/register').send(payload);
+        expect(first.status).toBe(201);
+
+        const duplicate = await request(app)
+            .post('/api/v1/identity/register')
+            .send({ ...payload, email: email.toUpperCase() });
+        expect(duplicate.status).toBe(409);
+        expect(duplicate.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
+
+        const wrongPassword = await request(app)
+            .post('/api/v1/identity/login')
+            .send({ email, password: 'Sai@Mat1khau' });
+        expect(wrongPassword.status).toBe(401);
+        expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+        expect(wrongPassword.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('phân trang trả đúng trang, metadata và trang vượt phạm vi', async () => {
+        const [extraProduct] = await dbModule.db
+            .insert(schema.productsInCatalog)
+            .values({
+                sku: `TEST-PAGE-${marker}`,
+                name: `TEST Product Page ${marker}`,
+                slug: `${productSlug}-page`,
+                description: `TEST pagination product ${marker}`,
+                sellingPrice: '450000.00',
+                status: 'ACTIVE',
+            })
+            .returning({ id: schema.productsInCatalog.id });
+        const [category] = await dbModule.db
+            .select({ id: schema.categoriesInCatalog.id })
+            .from(schema.categoriesInCatalog)
+            .where(eq(schema.categoriesInCatalog.slug, categorySlug));
+        if (!extraProduct || !category) throw new Error('Không thể tạo dữ liệu TEST phân trang');
+        await dbModule.db.insert(schema.productCategoriesInCatalog).values({
+            categoryId: category.id,
+            productId: extraProduct.id,
+        });
+
+        const query = { category: categorySlug, limit: 1, sort: 'price_asc' };
+        const firstPage = await request(app).get('/api/v1/catalog/products').query({ ...query, page: 1 });
+        expect(firstPage.status).toBe(200);
+        expect(firstPage.body.data).toHaveLength(1);
+        expect(firstPage.body.data[0].price).toBe('350000.00');
+        expect(firstPage.body.meta).toMatchObject({
+            page: 1,
+            limit: 1,
+            totalItems: 2,
+            totalPages: 2,
+            hasNextPage: true,
+            hasPreviousPage: false,
+        });
+
+        const secondPage = await request(app).get('/api/v1/catalog/products').query({ ...query, page: 2 });
+        expect(secondPage.body.data[0].price).toBe('450000.00');
+        expect(secondPage.body.meta).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
+
+        const outOfRange = await request(app).get('/api/v1/catalog/products').query({ ...query, page: 3 });
+        expect(outOfRange.status).toBe(200);
+        expect(outOfRange.body.data).toEqual([]);
+    });
+
     it('lọc danh sách và lấy chi tiết sản phẩm public', async () => {
         const list = await request(app).get('/api/v1/catalog/products').query({
             search: marker,
