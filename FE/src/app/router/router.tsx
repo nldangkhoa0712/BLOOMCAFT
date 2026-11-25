@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 
+import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
+import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { LoginPage } from '@/features/identity/pages/LoginPage'
@@ -30,6 +32,14 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: <HomePage />,
+      },
+      {
+        path: 'products',
+        element: <ProductListPage />,
+      },
+      {
+        path: 'products/:slug',
+        element: <ProductDetailPage />,
       },
       {
         element: <ProtectedRoute />,

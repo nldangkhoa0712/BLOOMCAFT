@@ -15,20 +15,19 @@ export function AppLayout() {
         <Container maxW="7xl" py="4">
           <Flex align="center" justify="space-between">
             <Link
-              aria-label="BloomCraft home"
+              aria-label="BloomCraft - Trang chủ"
               className="font-heading text-xl font-semibold tracking-tight text-primary-main no-underline"
               to="/"
             >
               BloomCraft
             </Link>
             <HStack gap={{ base: '3', md: '6' }}>
-              <Text
-                color="text.muted"
-                display={{ base: 'none', md: 'block' }}
-                fontSize="sm"
+              <Link
+                className="text-sm font-medium text-text-heading no-underline hover:text-primary-main"
+                to="/products"
               >
-                Flowers, made personal
-              </Text>
+                Sản phẩm
+              </Link>
               <ThemeSwitcher />
             </HStack>
           </Flex>

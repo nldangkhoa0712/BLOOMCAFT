@@ -10,11 +10,11 @@ export function NotFoundPage() {
         404
       </Text>
       <Heading as="h1" color="text.heading" size="3xl">
-        This page has not bloomed yet.
+        Trang này chưa kịp nở hoa.
       </Heading>
-      <Text color="text.muted">The page you requested could not be found.</Text>
+      <Text color="text.muted">Không tìm thấy trang bạn yêu cầu.</Text>
       <PrimaryButton asChild>
-        <Link to="/">Return home</Link>
+        <Link to="/">Về trang chủ</Link>
       </PrimaryButton>
     </VStack>
   )

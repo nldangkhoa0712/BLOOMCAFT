@@ -1,4 +1,4 @@
-import { Badge, Box, Heading, HStack, Text, VStack } from '@chakra-ui/react'
+import { Box, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { Link } from 'react-router-dom'
 
 import { PrimaryButton } from '@/shared/ui/PrimaryButton'
@@ -18,15 +18,9 @@ export function HomePage() {
         p={{ base: '7', md: '12' }}
       >
         <VStack align="start" gap="6">
-          <Badge
-            bg="accent.sage"
-            borderColor="border.default"
-            borderWidth="1px"
-            color="accent.onSage"
-            variant="solid"
-          >
-            Frontend foundation ready
-          </Badge>
+          <Text className="text-sm font-bold uppercase tracking-[0.2em] text-primary-main">
+            BloomCraft
+          </Text>
 
           <VStack align="start" gap="4">
             <Heading
@@ -35,21 +29,18 @@ export function HomePage() {
               size={{ base: '4xl', md: '6xl' }}
               letterSpacing="tight"
             >
-              Thoughtful flowers, shaped around every story.
+              Những bó hoa tinh tế, dành cho mỗi câu chuyện.
             </Heading>
             <Text color="text.muted" fontSize={{ base: 'lg', md: 'xl' }} maxW="2xl">
-              BloomCraft is preparing a storefront and custom bouquet experience. Product
-              features will be connected as their backend contracts become available.
+              Khám phá các bó hoa được chăm chút từng chi tiết, sẵn sàng gửi tặng người
+              thương trong những dịp đáng nhớ.
             </Text>
           </VStack>
 
           <HStack gap="3" flexWrap="wrap">
             <PrimaryButton asChild size="lg">
-              <Link to="/">Explore BloomCraft</Link>
+              <Link to="/products">Khám phá bộ sưu tập</Link>
             </PrimaryButton>
-            <Text className="text-sm font-medium text-primary-main">
-              React, Chakra UI, and Tailwind CSS
-            </Text>
           </HStack>
         </VStack>
       </Box>
