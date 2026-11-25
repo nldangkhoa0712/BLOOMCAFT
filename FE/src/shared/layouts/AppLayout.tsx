@@ -1,6 +1,8 @@
 import { Box, Container, Flex, HStack, Text } from '@chakra-ui/react'
 import { Link, Outlet } from 'react-router-dom'
 
+import { DesktopNav, MobileNav } from '@/shared/layouts/MainNav'
+import { UserMenu } from '@/shared/layouts/UserMenu'
 import { ThemeSwitcher } from '@/shared/theme/ThemeSwitcher'
 
 export function AppLayout() {
@@ -12,25 +14,36 @@ export function AppLayout() {
         borderBottomWidth="1px"
         borderColor="border.default"
       >
-        <Container maxW="7xl" py="4">
-          <Flex align="center" justify="space-between">
-            <Link
-              aria-label="BloomCraft - Trang chủ"
-              className="font-heading text-xl font-semibold tracking-tight text-primary-main no-underline"
-              to="/"
-            >
-              BloomCraft
-            </Link>
-            <HStack gap={{ base: '3', md: '6' }}>
+        <Container maxW="7xl" py="3">
+          {/* 3 vùng: logo trái, link ở giữa, tiện ích bên phải. */}
+          <Box
+            alignItems="center"
+            display="grid"
+            gap="4"
+            gridTemplateColumns={{ base: '1fr auto', md: '1fr auto 1fr' }}
+          >
+            <HStack gap="1">
+              <Box display={{ base: 'block', md: 'none' }}>
+                <MobileNav />
+              </Box>
               <Link
-                className="text-sm font-medium text-text-heading no-underline hover:text-primary-main"
-                to="/products"
+                aria-label="BloomCraft - Trang chủ"
+                className="font-heading text-xl font-semibold tracking-tight text-primary-main no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main"
+                to="/"
               >
-                Sản phẩm
+                BloomCraft
               </Link>
-              <ThemeSwitcher />
             </HStack>
-          </Flex>
+
+            <Box display={{ base: 'none', md: 'block' }}>
+              <DesktopNav />
+            </Box>
+
+            <HStack gap={{ base: '1', md: '3' }} justify="flex-end">
+              <ThemeSwitcher />
+              <UserMenu />
+            </HStack>
+          </Box>
         </Container>
       </Box>
 
