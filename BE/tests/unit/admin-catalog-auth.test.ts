@@ -32,6 +32,12 @@ const adminRoutes: Array<[Method, string]> = [
     ['put', `/api/v1/admin/products/${otherId}/images/order`],
     ['patch', `/api/v1/admin/products/${otherId}/images/${userId}`],
     ['delete', `/api/v1/admin/products/${otherId}/images/${userId}`],
+    ['get', '/api/v1/admin/banners'],
+    ['post', '/api/v1/admin/banners'],
+    ['put', '/api/v1/admin/banners/order'],
+    ['patch', `/api/v1/admin/banners/${otherId}`],
+    ['put', `/api/v1/admin/banners/${otherId}/image`],
+    ['delete', `/api/v1/admin/banners/${otherId}`],
 ];
 
 describe('route Admin Catalog yêu cầu đăng nhập và role ADMIN', () => {

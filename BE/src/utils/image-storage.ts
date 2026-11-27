@@ -28,12 +28,22 @@ function ensureConfigured(): void {
     configured = true;
 }
 
-export async function uploadProductImage(buffer: Buffer): Promise<StoredImage> {
+const BANNER_IMAGE_FOLDER = 'bloomcraft/banners';
+
+export function uploadProductImage(buffer: Buffer): Promise<StoredImage> {
+    return uploadToFolder(buffer, PRODUCT_IMAGE_FOLDER);
+}
+
+export function uploadBannerImage(buffer: Buffer): Promise<StoredImage> {
+    return uploadToFolder(buffer, BANNER_IMAGE_FOLDER);
+}
+
+async function uploadToFolder(buffer: Buffer, folder: string): Promise<StoredImage> {
     ensureConfigured();
 
     return new Promise<StoredImage>((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
-            { folder: PRODUCT_IMAGE_FOLDER, resource_type: 'image' },
+            { folder, resource_type: 'image' },
             (error, result) => {
                 if (error || !result) {
                     reject(new ApiError(502, 'IMAGE_UPLOAD_FAILED', 'Không thể tải ảnh lên dịch vụ lưu trữ'));
@@ -60,3 +70,5 @@ export async function deleteProductImage(publicId: string): Promise<void> {
         throw new ApiError(502, 'IMAGE_DELETE_FAILED', 'Không thể xóa ảnh trên dịch vụ lưu trữ');
     }
 }
+
+export const deleteBannerImage = deleteProductImage;

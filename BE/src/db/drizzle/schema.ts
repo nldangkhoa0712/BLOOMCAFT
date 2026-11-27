@@ -364,6 +364,22 @@ export const productImagesInCatalog = catalog.table("product_images", {
 	check("product_images_sort_order_check", sql`sort_order >= 0`),
 ]);
 
+export const bannersInCatalog = catalog.table("banners", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	title: varchar({ length: 150 }).notNull(),
+	subtitle: varchar({ length: 300 }),
+	imageUrl: text("image_url").notNull(),
+	imagePublicId: varchar("image_public_id", { length: 255 }).notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ix_banners_active_sort").using("btree", table.isActive.asc().nullsLast().op("bool_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
+	unique("banners_image_public_id_key").on(table.imagePublicId),
+	check("banners_sort_order_check", sql`sort_order >= 0`),
+]);
+
 export const ingredientsInInventory = inventory.table("ingredients", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	code: varchar({ length: 50 }).notNull(),
