@@ -1,4 +1,4 @@
-# BloomCraft Backend — Identity và Catalog API
+# BloomCraft Backend — Identity, Catalog và Banner API
 
 Base URL: `/api/v1`
 
@@ -128,6 +128,58 @@ Mỗi item chỉ trả ảnh primary. Pagination metadata gồm `page`, `limit`,
 
 Trả product public cùng toàn bộ `images` được sắp xếp và `categories` active. Product không tồn tại, inactive hoặc đã soft-delete trả `404 PRODUCT_NOT_FOUND`.
 
+## Banner API
+
+Banner là các slide ở đầu trang chủ: ảnh nền, tiêu đề (`title`) và phụ đề (`subtitle`). Code nằm ở `src/modules/banner/`, dữ liệu ở bảng `catalog.banners`.
+
+### `GET /banners` (công khai)
+
+Chỉ trả banner đang bật (`isActive = true`), sắp xếp theo `sortOrder`, tối đa 5 phần tử. Không yêu cầu đăng nhập.
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "title": "Những bó hoa tinh tế",
+      "subtitle": "Dành cho mỗi câu chuyện",
+      "imageUrl": "https://res.cloudinary.com/.../banners/abc.jpg"
+    }
+  ]
+}
+```
+
+### Admin Banner API
+
+Mọi route dưới `/admin/banners` yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401 AUTHENTICATION_REQUIRED`, sai role trả `403 FORBIDDEN`).
+
+| Method | Path | Body | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/banners` | - | Toàn bộ banner (cả đang ẩn), kèm `isActive`, `sortOrder`, `createdAt`, `updatedAt` |
+| `POST` | `/admin/banners` | `multipart/form-data`: `image` (bắt buộc), `title` (bắt buộc), `subtitle`, `isActive` (`true`/`false`, mặc định `true`) | Tạo banner, trả `201` |
+| `PATCH` | `/admin/banners/:id` | JSON: `title`, `subtitle` (chuỗi rỗng hoặc `null` để xóa), `isActive`; cần ít nhất một field | Sửa chữ và bật/tắt |
+| `PUT` | `/admin/banners/:id/image` | `multipart/form-data`: `image` | Thay ảnh; ảnh cũ được xóa trên Cloudinary |
+| `PUT` | `/admin/banners/order` | JSON: `{ "bannerIds": ["uuid", ...] }` | Đặt lại thứ tự; danh sách phải khớp đúng tập banner hiện có |
+| `DELETE` | `/admin/banners/:id` | - | Xóa banner và ảnh trên Cloudinary |
+
+Quy tắc:
+
+- `title` dài 1–150 ký tự, `subtitle` tối đa 300 ký tự.
+- Ảnh: JPG, PNG hoặc WebP, tối đa 5MB, lưu ở thư mục Cloudinary `bloomcraft/banners`. Khuyến nghị 1920×800 (tỷ lệ ~21:9).
+- Tối đa **5 banner đang bật** cùng lúc. Tạo hoặc bật thêm banner khi đã đủ trả `422 BANNER_ACTIVE_LIMIT`. Việc đếm được khóa bằng advisory lock trong transaction nên không bị vượt giới hạn khi có request song song.
+- Banner mới được đặt cuối danh sách (`sortOrder` lớn nhất + 1).
+- Lỗi thường gặp: `404 BANNER_NOT_FOUND`, `422 BANNER_SET_MISMATCH` (sắp xếp sai tập id), `413 IMAGE_TOO_LARGE`, `422 INVALID_IMAGE_TYPE`, `503 IMAGE_STORAGE_NOT_CONFIGURED` (thiếu cấu hình Cloudinary), `502 IMAGE_UPLOAD_FAILED` / `IMAGE_DELETE_FAILED`.
+- Khi xóa, ảnh trên Cloudinary được xóa trước; nếu bước này lỗi thì dòng DB được giữ nguyên. Khi upload thành công nhưng ghi DB thất bại, ảnh vừa upload được dọn lại.
+
+## Migration
+
+Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
+
+> **Lưu ý khi áp migration.** Database hiện tại được tạo bằng `drizzle-kit pull`, chưa có bảng `drizzle.__drizzle_migrations`, và các bảng của `0000` đã tồn tại sẵn. Vì vậy `pnpm db:migrate` sẽ cố chạy lại `0000` và lỗi. `0001` đã được áp thủ công (chạy riêng file SQL trong một transaction). Trước khi dùng `db:migrate` cho migration sau, cần đánh dấu `0000` và `0001` là đã chạy.
+>
+> `drizzle-kit generate` có thể sinh thêm lệnh `DROP/CREATE INDEX uq_users_email_lower` do so sánh sai index biểu thức. Hãy xem lại file SQL được sinh ra và bỏ các lệnh này nếu chúng không liên quan đến thay đổi của bạn.
+
 ## Cấu hình môi trường
 
 Ứng dụng fail-fast nếu thiếu cấu hình bắt buộc. Không commit secret vào repository.
@@ -147,6 +199,11 @@ Trả product public cùng toàn bộ `images` được sắp xếp và `categor
 | `REGISTER_RATE_LIMIT_PER_HOUR` | Không | `5` |
 | `LOGIN_RATE_LIMIT_PER_15_MINUTES` | Không | `10` |
 | `REFRESH_RATE_LIMIT_PER_15_MINUTES` | Không | `30` |
+| `CLOUDINARY_CLOUD_NAME` | Chỉ khi upload ảnh | - |
+| `CLOUDINARY_API_KEY` | Chỉ khi upload ảnh | - |
+| `CLOUDINARY_API_SECRET` | Chỉ khi upload ảnh | - |
+
+Ba biến `CLOUDINARY_*` dùng chung cho ảnh sản phẩm và ảnh banner. Thiếu một trong ba thì các route upload/xóa ảnh trả `503 IMAGE_STORAGE_NOT_CONFIGURED`; các route còn lại vẫn hoạt động.
 
 Cookie refresh dùng `HttpOnly`, `SameSite=Lax`, path `/api/v1/identity`; `Secure` luôn bật trong production hoặc khi `COOKIE_SECURE=true`. CORS chỉ cho phép đúng `CORS_ORIGIN` và bật credentials.
 
