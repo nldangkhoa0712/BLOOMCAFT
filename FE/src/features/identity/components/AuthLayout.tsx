@@ -1,4 +1,5 @@
 import { Box, Flex, Heading, Text, VStack } from '@chakra-ui/react'
+import { ArrowLeft } from 'lucide-react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -106,6 +107,14 @@ export function AuthLayout({ children, description, eyebrow, footer, title }: Au
         <Flex align="center" justify="center" px={{ base: '4', sm: '6', lg: '10' }} py={{ base: '24', lg: '16' }}>
           <Box maxW="30rem" width="full">
             <VStack align="stretch" gap="7">
+              <Link
+                className="inline-flex w-fit items-center gap-2 rounded-md px-1 py-1 text-sm font-semibold text-primary-main no-underline transition-colors hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main"
+                to="/"
+              >
+                <ArrowLeft aria-hidden="true" size={18} />
+                Quay lại trang chủ
+              </Link>
+
               <VStack align="start" display={{ base: 'flex', lg: 'none' }} gap="2" pr="36">
                 <Link
                   aria-label="Về trang chủ BloomCraft"
