@@ -2,6 +2,7 @@ import { Badge, Box, Heading, HStack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import { AddToCartPanel } from '@/features/cart/components/AddToCartPanel'
 import { ProductImagePlaceholder } from '@/features/catalog/components/ProductCard'
 import { useProductQuery } from '@/features/catalog/hooks/useCatalogQueries'
 import { AppApiError } from '@/shared/api/errors'
@@ -137,6 +138,11 @@ export function ProductDetailPage() {
               {product.description}
             </Text>
           ) : null}
+          <AddToCartPanel
+            availableQuantity={product.availableQuantity}
+            productId={product.id}
+            productName={product.name}
+          />
         </Box>
       </Box>
     </Box>

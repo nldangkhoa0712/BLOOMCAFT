@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useAppDispatch } from '@/app/store/hooks'
+import { cartKeys } from '@/features/cart/hooks/cartKeys'
 import { identityService } from '@/features/identity/api/identityService'
 import { identityKeys } from '@/features/identity/hooks/identityKeys'
 import { sessionCleared } from '@/features/identity/store/authSlice'
@@ -16,6 +17,8 @@ export function useLogoutMutation() {
       dispatch(sessionCleared())
       await queryClient.cancelQueries({ queryKey: identityKeys.all })
       queryClient.removeQueries({ queryKey: identityKeys.all })
+      // Giỏ hàng là dữ liệu riêng của người dùng: không để lại cho người đăng nhập kế tiếp trên cùng trình duyệt.
+      queryClient.removeQueries({ queryKey: cartKeys.all })
     },
   })
 }

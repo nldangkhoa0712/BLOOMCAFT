@@ -17,6 +17,7 @@ const productImageSchema = z.object({
 })
 
 const productSummarySchema = z.object({
+  availableQuantity: z.number().int().nonnegative(),
   description: z.string().nullable(),
   id: z.string().uuid(),
   name: z.string(),
@@ -39,6 +40,7 @@ const productListResponseSchema = apiSuccessSchema(z.array(productSummarySchema)
 })
 
 const productDetailSchema = z.object({
+  availableQuantity: z.number().int().nonnegative(),
   categories: z.array(z.object({ id: z.string().uuid(), name: z.string(), slug: z.string() })),
   description: z.string().nullable(),
   id: z.string().uuid(),

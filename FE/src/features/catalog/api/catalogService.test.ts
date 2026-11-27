@@ -31,6 +31,7 @@ describe('catalogService', () => {
         {
           data: [
             {
+              availableQuantity: 7,
               description: null,
               id: productId,
               name: 'Bó hồng',
@@ -58,6 +59,7 @@ describe('catalogService', () => {
     expect(requests[0]?.url).toBe('/api/v1/catalog/products')
     expect(requests[0]?.params).toEqual({ limit: 12, sort: 'price_asc' })
     expect(result.products[0]?.price).toBe('350000.00')
+    expect(result.products[0]?.availableQuantity).toBe(7)
     expect(result.meta.totalItems).toBe(1)
   })
 
@@ -85,6 +87,7 @@ describe('catalogService', () => {
       createClient(
         {
           data: {
+            availableQuantity: 0,
             categories: [],
             description: null,
             id: productId,

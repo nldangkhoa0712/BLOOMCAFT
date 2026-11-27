@@ -5,6 +5,7 @@ import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
 import { AdminLayout } from '@/features/admin/layouts/AdminLayout'
 import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPage'
 import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
+import { CartPage } from '@/features/cart/pages/CartPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
@@ -70,6 +71,10 @@ export const router = createBrowserRouter([
           {
             path: 'account/profile',
             element: <ProfilePage />,
+          },
+          {
+            path: 'cart',
+            element: <CartPage />,
           },
         ],
       },

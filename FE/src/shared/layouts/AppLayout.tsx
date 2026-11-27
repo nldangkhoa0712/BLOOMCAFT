@@ -1,6 +1,7 @@
 import { Box, Container, Flex, HStack, Text } from '@chakra-ui/react'
 import { Link, Outlet } from 'react-router-dom'
 
+import { CartButton } from '@/features/cart/components/CartButton'
 import { DesktopNav, MobileNav } from '@/shared/layouts/MainNav'
 import { UserMenu } from '@/shared/layouts/UserMenu'
 import { ThemeSwitcher } from '@/shared/theme/ThemeSwitcher'
@@ -41,6 +42,7 @@ export function AppLayout() {
 
             <HStack gap={{ base: '1', md: '3' }} justify="flex-end">
               <ThemeSwitcher />
+              <CartButton />
               <UserMenu />
             </HStack>
           </Box>

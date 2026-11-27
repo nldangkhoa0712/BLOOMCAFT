@@ -1,4 +1,4 @@
-import { Box, Heading, Text } from '@chakra-ui/react'
+import { Badge, Box, Heading, Text } from '@chakra-ui/react'
 import { Link } from 'react-router-dom'
 
 import type { ProductSummary } from '@/features/catalog/types/catalog'
@@ -40,7 +40,23 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         className="block no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main"
         to={`/products/${encodeURIComponent(product.slug)}`}
       >
-        <Box aspectRatio="4 / 5" overflow="hidden">
+        <Box aspectRatio="4 / 5" overflow="hidden" position="relative">
+          {product.availableQuantity === 0 ? (
+            <Badge
+              bg="background.secondary"
+              borderColor="border.default"
+              borderRadius="full"
+              borderWidth="1px"
+              color="text.heading"
+              left="3"
+              position="absolute"
+              px="3"
+              top="3"
+              zIndex="1"
+            >
+              Hết hàng
+            </Badge>
+          ) : null}
           {product.primaryImage ? (
             <img
               alt={product.primaryImage.altText ?? product.name}

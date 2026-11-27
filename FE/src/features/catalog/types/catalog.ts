@@ -6,6 +6,8 @@ export interface ProductImage {
 }
 
 export interface ProductSummary {
+  /** Số lượng còn có thể đặt (tồn thực tế trừ phần đã giữ chỗ). 0 = hết hàng. */
+  availableQuantity: number
   description: string | null
   id: string
   name: string
@@ -27,6 +29,7 @@ export interface ProductCategoryRef {
 }
 
 export interface ProductDetail {
+  availableQuantity: number
   categories: ProductCategoryRef[]
   description: string | null
   id: string
