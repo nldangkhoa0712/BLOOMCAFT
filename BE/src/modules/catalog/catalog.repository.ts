@@ -2,10 +2,12 @@ import { and, asc, count, desc, eq, exists, ilike, isNull, or, type SQL } from '
 import { db } from '../../configs/db';
 import {
     categoriesInCatalog,
+    finishedGoodsInventoryInInventory,
     productCategoriesInCatalog,
     productImagesInCatalog,
     productsInCatalog,
 } from '../../db/drizzle/schema';
+import { availableQuantity } from '../cart/cart.rules';
 import type { ProductListQuery } from './catalog.schema';
 
 const publicProductConditions = [
@@ -79,8 +81,14 @@ export async function findProducts(query: ProductListQuery) {
                 price: productsInCatalog.sellingPrice,
                 primaryImageUrl: productImagesInCatalog.secureUrl,
                 primaryImageAlt: productImagesInCatalog.altText,
+                onHandQty: finishedGoodsInventoryInInventory.onHandQty,
+                reservedQty: finishedGoodsInventoryInInventory.reservedQty,
             })
             .from(productsInCatalog)
+            .leftJoin(
+                finishedGoodsInventoryInInventory,
+                eq(finishedGoodsInventoryInInventory.productId, productsInCatalog.id),
+            )
             .leftJoin(
                 productImagesInCatalog,
                 and(
@@ -102,6 +110,7 @@ export async function findProducts(query: ProductListQuery) {
             slug: row.slug,
             description: row.description,
             price: row.price,
+            availableQuantity: availableQuantity(row.onHandQty, row.reservedQty),
             primaryImage: row.primaryImageUrl
                 ? { secureUrl: row.primaryImageUrl, altText: row.primaryImageAlt }
                 : null,
@@ -110,19 +119,26 @@ export async function findProducts(query: ProductListQuery) {
 }
 
 export async function findProductBySlug(slug: string) {
-    const [product] = await db
+    const [row] = await db
         .select({
             id: productsInCatalog.id,
             name: productsInCatalog.name,
             slug: productsInCatalog.slug,
             description: productsInCatalog.description,
             price: productsInCatalog.sellingPrice,
+            onHandQty: finishedGoodsInventoryInInventory.onHandQty,
+            reservedQty: finishedGoodsInventoryInInventory.reservedQty,
         })
         .from(productsInCatalog)
+        .leftJoin(
+            finishedGoodsInventoryInInventory,
+            eq(finishedGoodsInventoryInInventory.productId, productsInCatalog.id),
+        )
         .where(and(...publicProductConditions, eq(productsInCatalog.slug, slug)))
         .limit(1);
 
-    if (!product) return null;
+    if (!row) return null;
+    const { onHandQty, reservedQty, ...product } = row;
 
     const [images, categories] = await Promise.all([
         db
@@ -153,5 +169,5 @@ export async function findProductBySlug(slug: string) {
             .orderBy(asc(categoriesInCatalog.name)),
     ]);
 
-    return { ...product, images, categories };
+    return { ...product, availableQuantity: availableQuantity(onHandQty, reservedQty), images, categories };
 }

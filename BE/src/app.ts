@@ -6,6 +6,7 @@ import { getEnv } from './configs/env';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import { adminCatalogRoutes } from './modules/admin-catalog/admin-catalog.routes';
 import { bannerAdminRoutes, bannerPublicRoutes } from './modules/banner/banner.routes';
+import { cartRoutes } from './modules/cart/cart.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { identityRoutes } from './modules/identity/identity.routes';
 
@@ -30,6 +31,7 @@ app.get('/health', (_request, response) => {
 
 app.use('/api/v1/identity', identityRoutes);
 app.use('/api/v1/catalog', catalogRoutes);
+app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/banners', bannerPublicRoutes);
 app.use('/api/v1/admin/banners', bannerAdminRoutes);
 app.use('/api/v1/admin', adminCatalogRoutes);
