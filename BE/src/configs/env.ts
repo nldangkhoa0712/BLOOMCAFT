@@ -24,6 +24,9 @@ const envSchema = z.object({
     REGISTER_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(5),
     LOGIN_RATE_LIMIT_PER_15_MINUTES: z.coerce.number().int().positive().default(10),
     REFRESH_RATE_LIMIT_PER_15_MINUTES: z.coerce.number().int().positive().default(30),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+    CLOUDINARY_API_KEY: z.string().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().min(1).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
