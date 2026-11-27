@@ -1,5 +1,9 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { Navigate, createBrowserRouter } from 'react-router-dom'
 
+import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
+import { AdminLayout } from '@/features/admin/layouts/AdminLayout'
+import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPage'
+import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
@@ -22,6 +26,23 @@ export const router = createBrowserRouter([
       {
         path: '/register',
         element: <RegisterPage />,
+      },
+    ],
+  },
+  {
+    element: <ProtectedRoute allowedRoles={['ADMIN']} />,
+    path: '/admin',
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate replace to="products" /> },
+          { path: 'products', element: <AdminProductsPage /> },
+          { path: 'products/new', element: <AdminProductFormPage /> },
+          { path: 'products/:id/edit', element: <AdminProductFormPage /> },
+          { path: 'categories', element: <AdminCategoriesPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
     ],
   },

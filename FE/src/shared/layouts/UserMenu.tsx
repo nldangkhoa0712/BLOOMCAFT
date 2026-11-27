@@ -1,5 +1,5 @@
 import { Avatar, Box, HStack, Menu, Portal, Text } from '@chakra-ui/react'
-import { ChevronDown, LogOut, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAppSelector } from '@/app/store/hooks'
@@ -35,9 +35,11 @@ function AuthenticatedMenu() {
   const logout = useLogoutMutation()
   const profile = profileQuery.data
   const displayName = profile?.fullName ?? 'Tài khoản'
+  const isAdmin = profile?.roles.includes('ADMIN') ?? false
 
   function handleSelect(value: string) {
     if (value === 'profile') navigate('/account/profile')
+    if (value === 'admin') navigate('/admin/products')
     if (value === 'logout') {
       logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })
     }
@@ -101,6 +103,15 @@ function AuthenticatedMenu() {
               <UserRound aria-hidden size={16} />
               Xem hồ sơ
             </Menu.Item>
+            {isAdmin ? (
+              <Menu.Item
+                _highlighted={{ bg: 'primary.soft', color: 'primary.onSoft' }}
+                value="admin"
+              >
+                <Settings aria-hidden size={16} />
+                Quản trị
+              </Menu.Item>
+            ) : null}
             <Menu.Separator borderColor="border.default" />
             <Menu.Item
               _highlighted={{ bg: 'primary.soft', color: 'primary.onSoft' }}
