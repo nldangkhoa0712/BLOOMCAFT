@@ -259,6 +259,38 @@ Quy tắc:
 - **Sang `COMPLETED`:** đơn COD đang `UNPAID` tự chuyển `PAID`.
 - Mỗi lần đổi ghi `order_status_histories` kèm `changed_by` là admin thực hiện và `reason`.
 
+### Quản trị tồn kho
+
+Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`). Mọi thao tác ghi chạy trong một transaction: khóa dòng tồn (`FOR UPDATE`), cập nhật số lượng và ghi sổ `inventory_transactions` kèm `created_by` là admin thực hiện. Không có seed: dòng tồn được tạo ở lần nhập kho đầu tiên, và sản phẩm chưa có dòng tồn được coi là hết hàng.
+
+#### Tồn kho thành phẩm (`/admin/inventory/products`)
+
+| Method | Path | Body / Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/inventory/products` | `page`, `limit` (mặc định 20, tối đa 100), `search` (tên hoặc SKU), `stock` (`IN` còn hàng, `OUT` hết hàng) | Mọi sản phẩm chưa xóa kèm `onHandQty`, `reservedQty`, `availableQty`; sản phẩm chưa có dòng tồn hiện tồn 0 |
+| `GET` | `/admin/inventory/products/:productId` | - | Tồn của một sản phẩm |
+| `GET` | `/admin/inventory/products/:productId/transactions` | `page`, `limit` | Sổ giao dịch, mới nhất trước, kèm người thực hiện và mã đơn khi là xuất kho cho đơn hàng |
+| `POST` | `/admin/inventory/products/:productId/receive` | `{ quantity, note? }` | Nhập kho, trả `201`. Ghi sổ `IN`. `quantity` là số nguyên 1 đến 1.000.000 |
+| `POST` | `/admin/inventory/products/:productId/adjust` | `{ newOnHandQty, note }` | Kiểm kê: đặt lại tồn thực tế. Ghi sổ `ADJUSTMENT` với phần chênh lệch (có thể âm). `note` bắt buộc |
+
+Quy tắc: tồn thực tế mới không được thấp hơn `reservedQty` (`422 STOCK_BELOW_RESERVED`, kèm `details.reservedQty`); số mới bằng tồn hiện tại trả `422 STOCK_NOT_CHANGED`; sản phẩm không tồn tại hoặc đã xóa trả `404 PRODUCT_NOT_FOUND`. `reservedQty` do luồng đặt hàng quản lý, admin không sửa trực tiếp.
+
+#### Nguyên liệu và tồn nguyên liệu (`/admin/inventory/ingredients`)
+
+| Method | Path | Body / Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/inventory/ingredients` | `page`, `limit`, `search` (tên hoặc mã), `type` (`FLOWER`, `WRAPPING`, `ACCESSORY`) | Danh sách kèm tồn |
+| `POST` | `/admin/inventory/ingredients` | `code`, `name`, `ingredientType`, `unit`, `unitCost`, `color?`, `isActive?` | Tạo, trả `201`, kèm dòng tồn 0 |
+| `GET` | `/admin/inventory/ingredients/:ingredientId` | - | Chi tiết |
+| `PATCH` | `/admin/inventory/ingredients/:ingredientId` | `name`, `ingredientType`, `unit`, `unitCost`, `color`, `isActive` (cần ít nhất một) | Sửa; **không đổi được `code`**; ngừng dùng bằng `isActive: false` (không xóa vì được công thức và sổ kho tham chiếu) |
+| `GET` | `/admin/inventory/ingredients/:ingredientId/transactions` | `page`, `limit` | Sổ giao dịch, kèm đơn giá tại thời điểm |
+| `POST` | `/admin/inventory/ingredients/:ingredientId/receive` | `{ quantity, note? }` | Nhập kho, trả `201`. Ghi sổ `IN` kèm `unit_cost_snapshot` |
+| `POST` | `/admin/inventory/ingredients/:ingredientId/adjust` | `{ newOnHandQty, note }` | Kiểm kê, ghi sổ `ADJUSTMENT`. `note` bắt buộc |
+
+Quy tắc: số lượng và đơn giá là số thập phân, trả về dạng chuỗi (số lượng 3 chữ số, ví dụ `"12.500"`; đơn giá 2 chữ số). Số lượng nhập tối đa 3 chữ số thập phân và nhỏ hơn 1.000.000; đơn giá tối đa 2 chữ số thập phân. Số lượng được tính bằng đơn vị nghìn (số nguyên) để tránh sai số số thực. Trùng mã trả `409 INGREDIENT_CODE_EXISTS`; không tìm thấy trả `404 INGREDIENT_NOT_FOUND`; các lỗi tồn kho giống phần thành phẩm. Tìm kiếm escape `%`, `_`, `\`.
+
+Công thức bó hoa (`bouquet_recipes`) chưa có API; xem `CS-10` trong `docs/COMING_SOON.md`.
+
 ## Migration
 
 Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
