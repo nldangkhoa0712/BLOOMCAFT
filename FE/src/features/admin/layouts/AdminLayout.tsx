@@ -7,6 +7,7 @@ import {
   MenuIcon,
   Package,
   Tags,
+  Users,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,6 +29,7 @@ const adminNavItems: AdminNavItem[] = [
   { icon: Warehouse, label: 'Tồn kho', to: '/admin/inventory' },
   { icon: Flower2, label: 'Nguyên liệu', to: '/admin/ingredients' },
   { icon: Tags, label: 'Danh mục', to: '/admin/categories' },
+  { icon: Users, label: 'Người dùng', to: '/admin/users' },
   { icon: GalleryHorizontal, label: 'Banner', to: '/admin/banners' },
 ]
 

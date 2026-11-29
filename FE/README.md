@@ -131,6 +131,23 @@ Code lives in `src/features/admin` (`api/adminStockService.ts`, `api/adminIngred
 `components/StockActionDialog.tsx`, `components/IngredientFormDialog.tsx`,
 `components/StockLedgerTable.tsx`, `pages/AdminStock*Page.tsx`, `pages/AdminIngredient*Page.tsx`).
 
+## Admin users
+
+| Route | Page | Notes |
+| --- | --- | --- |
+| `/admin/users` | `AdminUsersPage` | 20 rows per page, newest first. Filters in the URL: `search` (email, name or phone, debounced), `status` and `page`. Shows roles, order count and last login. |
+| `/admin/users/:userId` | `AdminUserDetailPage` | Account info, roles, all saved addresses and the order count, plus lock/unlock. |
+
+- Lock and unlock each ask for confirmation. Locking signs the user out everywhere and blocks login
+  until unlocked; their data and orders are kept.
+- Which actions are offered comes from the server (`actions: { canLock, canUnlock }` and `isSelf`).
+  An admin never sees a lock button on their own account (the API also rejects it).
+- "Sửa vai trò" is shown disabled with a "Coming soon" badge (changing roles is not built yet).
+- After a status change, the detail and list queries are refetched on success or failure.
+
+Code lives in `src/features/admin` (`api/adminUserService.ts`, `hooks/useAdminUsers.ts`,
+`utils/adminUserHelpers.ts`, `components/UserStatusBadge.tsx`, `pages/AdminUser*Page.tsx`).
+
 ## Auth pages
 
 `AuthLayout` (shared by `/login` and `/register`) renders a "Quay lại trang chủ" link above the

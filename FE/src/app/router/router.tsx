@@ -11,6 +11,8 @@ import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPag
 import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
 import { AdminStockDetailPage } from '@/features/admin/pages/AdminStockDetailPage'
 import { AdminStockPage } from '@/features/admin/pages/AdminStockPage'
+import { AdminUserDetailPage } from '@/features/admin/pages/AdminUserDetailPage'
+import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
@@ -57,6 +59,8 @@ export const router = createBrowserRouter([
           { path: 'inventory/:productId', element: <AdminStockDetailPage /> },
           { path: 'ingredients', element: <AdminIngredientsPage /> },
           { path: 'ingredients/:ingredientId', element: <AdminIngredientDetailPage /> },
+          { path: 'users', element: <AdminUsersPage /> },
+          { path: 'users/:userId', element: <AdminUserDetailPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
           { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
           { path: '*', element: <NotFoundPage /> },
