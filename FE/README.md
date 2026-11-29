@@ -102,6 +102,35 @@ Code lives in `src/features/admin` (`api/adminOrderService.ts`, `hooks/useAdminO
 `utils/adminOrderHelpers.ts`, `pages/AdminOrder*Page.tsx`, `components/CancelOrderDialog.tsx`).
 Status labels and badge colours are shared with the customer pages through `features/orders`.
 
+## Admin inventory
+
+Admins manage stock from two sidebar items. Until a product has been received into stock it shows
+"Hết hàng" in the storefront (no stock row means zero), so receiving stock is the first step after
+creating a product.
+
+| Route | Page | Notes |
+| --- | --- | --- |
+| `/admin/inventory` | `AdminStockPage` | Finished-goods stock per product: on hand, reserved for orders, available, status. Filters in the URL: `search` (name or SKU, debounced), `stock` (`IN`/`OUT`) and `page`. Row actions: receive, stocktake, history. |
+| `/admin/inventory/:productId` | `AdminStockDetailPage` | The three figures plus the paginated transaction ledger (links an outgoing movement to its order). |
+| `/admin/ingredients` | `AdminIngredientsPage` | Ingredient CRUD (create/edit dialog, deactivate with the "Đang sử dụng" checkbox), stock per ingredient, filters `search`, `type`, `page`. |
+| `/admin/ingredients/:ingredientId` | `AdminIngredientDetailPage` | Same as above for one ingredient, ledger shows the unit cost at the time of each movement. |
+
+- `StockActionDialog` is shared: "Nhập kho" (quantity > 0, optional note) and "Kiểm kê" (sets the real
+  on-hand quantity, note required, cannot go below the reserved quantity, must differ from the
+  current value). It previews the resulting stock, and server errors such as
+  `STOCK_BELOW_RESERVED` appear inside the dialog.
+- Finished goods take whole numbers; ingredients accept up to 3 decimals and a Vietnamese decimal
+  comma (`2,5`). Quantities are parsed by `parseQuantityInput` and shown by `formatQuantity`.
+- An ingredient's `code` is read-only after creation (the API rejects changing it).
+- After any stock change the admin inventory, public catalog and cart queries are refetched, since
+  availability on the storefront changes with stock.
+- `useUrlSearchField` keeps the search box and `?search=` in sync (debounced, Back/Forward safe).
+
+Code lives in `src/features/admin` (`api/adminStockService.ts`, `api/adminIngredientService.ts`,
+`hooks/useAdminInventory.ts`, `utils/adminInventoryHelpers.ts`, `schemas/ingredientSchemas.ts`,
+`components/StockActionDialog.tsx`, `components/IngredientFormDialog.tsx`,
+`components/StockLedgerTable.tsx`, `pages/AdminStock*Page.tsx`, `pages/AdminIngredient*Page.tsx`).
+
 ## Auth pages
 
 `AuthLayout` (shared by `/login` and `/register`) renders a "Quay lại trang chủ" link above the

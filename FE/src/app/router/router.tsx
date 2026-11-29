@@ -2,11 +2,15 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 
 import { AdminBannersPage } from '@/features/admin/pages/AdminBannersPage'
 import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
+import { AdminIngredientDetailPage } from '@/features/admin/pages/AdminIngredientDetailPage'
+import { AdminIngredientsPage } from '@/features/admin/pages/AdminIngredientsPage'
 import { AdminOrderDetailPage } from '@/features/admin/pages/AdminOrderDetailPage'
 import { AdminOrdersPage } from '@/features/admin/pages/AdminOrdersPage'
 import { AdminLayout } from '@/features/admin/layouts/AdminLayout'
 import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPage'
 import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
+import { AdminStockDetailPage } from '@/features/admin/pages/AdminStockDetailPage'
+import { AdminStockPage } from '@/features/admin/pages/AdminStockPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
@@ -49,6 +53,10 @@ export const router = createBrowserRouter([
           { path: 'products/:id/edit', element: <AdminProductFormPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'banners', element: <AdminBannersPage /> },
+          { path: 'inventory', element: <AdminStockPage /> },
+          { path: 'inventory/:productId', element: <AdminStockDetailPage /> },
+          { path: 'ingredients', element: <AdminIngredientsPage /> },
+          { path: 'ingredients/:ingredientId', element: <AdminIngredientDetailPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
           { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
           { path: '*', element: <NotFoundPage /> },
