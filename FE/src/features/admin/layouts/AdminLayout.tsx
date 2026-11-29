@@ -1,5 +1,5 @@
 import { Box, CloseButton, Drawer, Flex, HStack, IconButton, Portal, Text, VStack } from '@chakra-ui/react'
-import { ArrowLeft, GalleryHorizontal, MenuIcon, Package, Tags, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ClipboardList, GalleryHorizontal, MenuIcon, Package, Tags, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
@@ -13,6 +13,7 @@ interface AdminNavItem {
 }
 
 const adminNavItems: AdminNavItem[] = [
+  { icon: ClipboardList, label: 'Đơn hàng', to: '/admin/orders' },
   { icon: Package, label: 'Sản phẩm', to: '/admin/products' },
   { icon: Tags, label: 'Danh mục', to: '/admin/categories' },
   { icon: GalleryHorizontal, label: 'Banner', to: '/admin/banners' },

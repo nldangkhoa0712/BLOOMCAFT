@@ -13,11 +13,11 @@ import { apiClient } from '@/shared/api/client'
 import { apiSuccessSchema } from '@/shared/api/contracts'
 import { normalizeApiError } from '@/shared/api/errors'
 
-const orderStatusSchema = z.enum(['CANCELLED', 'COMPLETED', 'CONFIRMED', 'PENDING', 'PROCESSING', 'SHIPPING'])
-const paymentStatusSchema = z.enum(['FAILED', 'PAID', 'REFUNDED', 'UNPAID'])
-const paymentMethodSchema = z.enum(['COD', 'MOMO', 'VNPAY'])
+export const orderStatusSchema = z.enum(['CANCELLED', 'COMPLETED', 'CONFIRMED', 'PENDING', 'PROCESSING', 'SHIPPING'])
+export const paymentStatusSchema = z.enum(['FAILED', 'PAID', 'REFUNDED', 'UNPAID'])
+export const paymentMethodSchema = z.enum(['COD', 'MOMO', 'VNPAY'])
 
-const orderItemSchema = z.object({
+export const orderItemSchema = z.object({
   image: z.object({ altText: z.string().nullable(), secureUrl: z.string().url() }).nullable(),
   lineTotal: z.string(),
   name: z.string(),
@@ -85,7 +85,7 @@ const checkoutQuoteSchema = z.object({
   totalAmount: z.string(),
 })
 
-const paginationMetaSchema = z.object({
+export const paginationMetaSchema = z.object({
   hasNextPage: z.boolean(),
   hasPreviousPage: z.boolean(),
   limit: z.number().int(),

@@ -78,6 +78,30 @@ Rules the UI relies on (the server stays authoritative; see `BE/README.md`):
 Code lives in `src/features/addresses` and `src/features/orders` (types, `api` service with zod
 contracts, query `hooks`, `schemas`, `components`, `pages`).
 
+## Admin orders
+
+Admins (role `ADMIN`) manage orders from the "Đơn hàng" item of the admin sidebar.
+
+| Route | Page | Notes |
+| --- | --- | --- |
+| `/admin/orders` | `AdminOrdersPage` | 20 rows per page, newest first. Filters live in the URL: `status`, `paymentStatus`, `deliveryFrom`, `deliveryTo`, `search` (order number, recipient name or phone, debounced) and `page`. Invalid URL values are ignored. |
+| `/admin/orders/:orderId` | `AdminOrderDetailPage` | Customer, shipping, items, payment, totals and the status history with who changed it. |
+
+- The detail page shows only the actions the server allows (`transitions: { next, canCancel }`):
+  one "next step" button and a cancel button. Moving forward asks for confirmation; cancelling
+  opens `CancelOrderDialog`, which requires a reason (max 500 characters).
+- "Giao hàng (xuất kho)" deducts stock on the server (see `BE/README.md`); the confirm dialog says
+  so and that the order can no longer be cancelled after it.
+- After any status change, success or failure, the detail, the order lists, the public catalog and
+  the customer's order queries are refetched, because another admin may have changed the order and
+  stock availability changes on shipping or cancelling.
+- Errors surface as alerts: `422 INVALID_STATUS_TRANSITION` (state changed elsewhere) and
+  `409 INVENTORY_MISMATCH` (stock does not match the order; nothing is written).
+
+Code lives in `src/features/admin` (`api/adminOrderService.ts`, `hooks/useAdminOrders.ts`,
+`utils/adminOrderHelpers.ts`, `pages/AdminOrder*Page.tsx`, `components/CancelOrderDialog.tsx`).
+Status labels and badge colours are shared with the customer pages through `features/orders`.
+
 ## Auth pages
 
 `AuthLayout` (shared by `/login` and `/register`) renders a "Quay lại trang chủ" link above the

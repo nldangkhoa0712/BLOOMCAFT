@@ -2,6 +2,8 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 
 import { AdminBannersPage } from '@/features/admin/pages/AdminBannersPage'
 import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
+import { AdminOrderDetailPage } from '@/features/admin/pages/AdminOrderDetailPage'
+import { AdminOrdersPage } from '@/features/admin/pages/AdminOrdersPage'
 import { AdminLayout } from '@/features/admin/layouts/AdminLayout'
 import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPage'
 import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
@@ -47,6 +49,8 @@ export const router = createBrowserRouter([
           { path: 'products/:id/edit', element: <AdminProductFormPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'banners', element: <AdminBannersPage /> },
+          { path: 'orders', element: <AdminOrdersPage /> },
+          { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
