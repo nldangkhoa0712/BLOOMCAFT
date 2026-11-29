@@ -84,6 +84,20 @@ runIntegration('Đặt mua bó hoa thiết kế bằng AI với PostgreSQL thậ
         return { designId, versionId };
     }
 
+    /** Admin làm thay florist để đưa mọi hành trình của đơn tới `READY`. */
+    async function makeJourneysReady(orderNumber: string) {
+        const list = await request(app).get('/api/v1/admin/journeys').query({ search: orderNumber }).set(auth(tokens.admin));
+        expect(list.status).toBe(200);
+        for (const journey of list.body.data as Array<{ id: string }>) {
+            const base = `/api/v1/admin/journeys/${journey.id}`;
+            for (const [code, action] of [['PREPARING', 'start'], ['PREPARING', 'complete'], ['ARRANGING', 'start'], ['ARRANGING', 'complete']] as const) {
+                expect((await request(app).post(`${base}/steps/${code}/${action}`).set(auth(tokens.admin)).send({})).status).toBe(200);
+            }
+            expect((await request(app).post(`${base}/qc`).set(auth(tokens.admin)).send({ result: 'APPROVED' })).status).toBe(200);
+            expect((await request(app).post(`${base}/steps/READY/complete`).set(auth(tokens.admin)).send({})).status).toBe(200);
+        }
+    }
+
     const orderBody = (designId: string, versionId: string) => ({
         designId,
         versionId,
@@ -146,6 +160,20 @@ runIntegration('Đặt mua bó hoa thiết kế bằng AI với PostgreSQL thậ
             const orders = await db.select({ id: schema.ordersInCommerce.id }).from(schema.ordersInCommerce).where(inArray(schema.ordersInCommerce.userId, userIds));
             const orderIds = orders.map((order) => order.id);
             if (orderIds.length) {
+                // Xác nhận đơn tạo hành trình hoa: xoá trước khi xoá dòng đơn.
+                const journeys = await db.select({ id: schema.flowerJourneysInFulfillment.id }).from(schema.flowerJourneysInFulfillment).where(inArray(schema.flowerJourneysInFulfillment.orderId, orderIds));
+                const journeyIds = journeys.map((journey) => journey.id);
+                if (journeyIds.length) {
+                    const stepRows = await db.select({ id: schema.journeyStepsInFulfillment.id }).from(schema.journeyStepsInFulfillment).where(inArray(schema.journeyStepsInFulfillment.journeyId, journeyIds));
+                    const stepIds = stepRows.map((row) => row.id);
+                    if (stepIds.length) {
+                        await db.delete(schema.journeyPhotosInFulfillment).where(inArray(schema.journeyPhotosInFulfillment.stepId, stepIds));
+                        await db.delete(schema.qualityChecksInFulfillment).where(inArray(schema.qualityChecksInFulfillment.stepId, stepIds));
+                    }
+                    await db.delete(schema.floristAssignmentsInFulfillment).where(inArray(schema.floristAssignmentsInFulfillment.journeyId, journeyIds));
+                    await db.delete(schema.journeyStepsInFulfillment).where(inArray(schema.journeyStepsInFulfillment.journeyId, journeyIds));
+                    await db.delete(schema.flowerJourneysInFulfillment).where(inArray(schema.flowerJourneysInFulfillment.id, journeyIds));
+                }
                 await db.delete(schema.inventoryReservationsInInventory).where(inArray(schema.inventoryReservationsInInventory.orderId, orderIds));
                 await db.delete(schema.inventoryTransactionsInInventory).where(inArray(schema.inventoryTransactionsInInventory.referenceId, orderIds));
                 await db.delete(schema.orderStatusHistoriesInCommerce).where(inArray(schema.orderStatusHistoriesInCommerce.orderId, orderIds));
@@ -215,10 +243,17 @@ runIntegration('Đặt mua bó hoa thiết kế bằng AI với PostgreSQL thậ
         const orderId = again.body.data.id as string;
         expect(await balance(flowerId)).toEqual({ onHand: 100, reserved: 10 });
 
-        for (const status of ['CONFIRMED', 'PROCESSING', 'SHIPPING'] as const) {
+        for (const status of ['CONFIRMED', 'PROCESSING'] as const) {
             const changed = await request(app).patch(`/api/v1/admin/orders/${orderId}/status`).set(auth(tokens.admin)).send({ status });
             expect(changed.status).toBe(200);
         }
+        // Xác nhận đơn tạo hành trình hoa; phải làm xong (sẵn sàng) mới được chuyển sang đang giao.
+        const early = await request(app).patch(`/api/v1/admin/orders/${orderId}/status`).set(auth(tokens.admin)).send({ status: 'SHIPPING' });
+        expect(early.status).toBe(409);
+        expect(early.body.error.code).toBe('JOURNEYS_NOT_READY');
+        await makeJourneysReady(again.body.data.orderNumber as string);
+        const shipped = await request(app).patch(`/api/v1/admin/orders/${orderId}/status`).set(auth(tokens.admin)).send({ status: 'SHIPPING' });
+        expect(shipped.status).toBe(200);
         // Xuất kho khi giao: trừ tồn thực tế và bỏ giữ chỗ
         expect(await balance(flowerId)).toEqual({ onHand: 90, reserved: 0 });
         expect(await balance(wrapId)).toEqual({ onHand: 47.5, reserved: 0 });
