@@ -22,6 +22,30 @@ export const loginSchema = z
     .object({
         email: z.string().trim().email().max(255).transform((email) => email.toLowerCase()),
         password: z.string().min(1).max(32),
+        /** Chọn thì phiên sống `REFRESH_TOKEN_TTL_DAYS` ngày; không chọn thì là phiên ngắn (cookie phiên). */
+        rememberMe: z.boolean().default(false),
+    })
+    .strict();
+
+export const forgotPasswordSchema = z
+    .object({
+        email: z.string().trim().email().max(255).transform((email) => email.toLowerCase()),
+    })
+    .strict();
+
+export const resetPasswordSchema = z
+    .object({
+        email: z.string().trim().email().max(255).transform((email) => email.toLowerCase()),
+        otp: z.string().trim().regex(/^\d{6}$/, 'Mã OTP gồm 6 chữ số'),
+        newPassword: passwordSchema,
+    })
+    .strict();
+
+export const googleLoginSchema = z
+    .object({
+        /** ID token (JWT) do Google Identity Services trả về cho trình duyệt. */
+        idToken: z.string().trim().min(20).max(4096),
+        rememberMe: z.boolean().default(false),
     })
     .strict();
 
@@ -36,4 +60,7 @@ export const updateProfileSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type GoogleLoginInput = z.infer<typeof googleLoginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

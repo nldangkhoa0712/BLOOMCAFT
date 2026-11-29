@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { AuthLayout } from '@/features/identity/components/AuthLayout'
 import { RegisterForm } from '@/features/identity/components/RegisterForm'
+import { SocialLoginSection } from '@/features/identity/components/SocialLoginSection'
 import { useRegisterMutation } from '@/features/identity/hooks/useRegisterMutation'
 import type { RegisterFormValues } from '@/features/identity/schemas/identitySchemas'
 
@@ -33,6 +34,7 @@ export function RegisterPage() {
       }
     >
       <RegisterForm onSubmit={handleRegister} />
+      <SocialLoginSection />
     </AuthLayout>
   )
 }

@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthLayout } from '@/features/identity/components/AuthLayout'
 import { LoginForm } from '@/features/identity/components/LoginForm'
+import { SocialLoginSection } from '@/features/identity/components/SocialLoginSection'
 import { useLoginMutation } from '@/features/identity/hooks/useLoginMutation'
 import type { LoginFormValues } from '@/features/identity/schemas/identitySchemas'
 
 interface LoginLocationState {
   email?: string
+  passwordReset?: boolean
   registrationSucceeded?: boolean
   returnTo?: string
 }
@@ -55,7 +57,22 @@ export function LoginPage() {
           Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.
         </Text>
       ) : null}
+      {state?.passwordReset ? (
+        <Text
+          aria-live="polite"
+          bg="accent.sage"
+          borderColor="border.default"
+          borderRadius="lg"
+          borderWidth="1px"
+          color="accent.onSage"
+          fontSize="sm"
+          p="3"
+        >
+          Đổi mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.
+        </Text>
+      ) : null}
       <LoginForm defaultEmail={state?.email} onSubmit={handleLogin} />
+      <SocialLoginSection returnTo={returnTo} />
     </AuthLayout>
   )
 }

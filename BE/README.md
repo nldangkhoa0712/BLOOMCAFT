@@ -32,14 +32,29 @@ Tạo user `ACTIVE` và gán role `CUSTOMER` trong cùng transaction.
 - Email trùng: `409 EMAIL_ALREADY_EXISTS`.
 - Rate limit mặc định: 5 request/IP/giờ.
 
+### `POST /identity/forgot-password`
+
+Body `{ "email": "..." }`. **Luôn trả `200 { success: true }`** dù email có tồn tại hay không, để không lộ danh sách tài khoản. Nếu tài khoản tồn tại và đang `ACTIVE`, BE tạo OTP 6 chữ số (lưu dạng HMAC, không lưu mã thô) và gửi qua email. OTP hiệu lực 10 phút, chỉ một OTP còn hiệu lực mỗi người (OTP mới vô hiệu OTP cũ), gửi lại trong vòng 60 giây bị bỏ qua. Rate limit: 5 request/IP/15 phút.
+
+### `POST /identity/reset-password`
+
+Body `{ "email": "...", "otp": "123456", "newPassword": "..." }` (mật khẩu theo policy đăng ký). Thành công: đổi mật khẩu, huỷ OTP và **thu hồi mọi refresh token** của người dùng. Mọi lý do thất bại (email lạ, sai OTP, hết hạn, đã dùng) đều trả `400 INVALID_OTP`. Sai quá 5 lần thì OTP bị khoá, phải xin mã mới. Rate limit: 10 request/IP/15 phút.
+
+### `POST /identity/google`
+
+Body `{ "idToken": "<ID token từ Google Identity Services>", "rememberMe": false }`. BE tự kiểm tra token (chữ ký RS256 theo khoá công khai của Google, `iss`, `aud` = `GOOGLE_CLIENT_ID`, `exp`, `email_verified`), không dùng thư viện ngoài. Thứ tự xử lý: tìm tài khoản đã liên kết theo `sub` của Google, nếu chưa có thì tìm theo email và liên kết vào, nếu vẫn chưa có thì tạo khách hàng mới (mật khẩu ngẫu nhiên đã băm, `email_verified_at` được ghi). Trả cùng dạng với `/login`. Lỗi: `401 INVALID_GOOGLE_TOKEN`, `401 GOOGLE_EMAIL_NOT_VERIFIED`, `403 ACCOUNT_NOT_ACTIVE`, `502 GOOGLE_UNAVAILABLE`, `503 GOOGLE_NOT_CONFIGURED`. Cần migration `0002_add_password_reset_and_social.sql` (bảng `identity.password_reset_otps` và `identity.social_accounts`).
+
 ### `POST /identity/login`
 
 ```json
 {
   "email": "customer@example.com",
-  "password": "Valid@123"
+  "password": "Valid@123",
+  "rememberMe": false
 }
 ```
+
+`rememberMe` (boolean, mặc định `false`): `true` thì cookie `refreshToken` có `Max-Age` 30 ngày (`REFRESH_TOKEN_TTL_DAYS`); `false` thì là cookie phiên và token chỉ sống `REFRESH_SESSION_TTL_HOURS` giờ. `POST /identity/refresh` giữ nguyên loại phiên của token cũ.
 
 Thành công trả `accessToken` và profile public. Refresh token opaque được đặt trong cookie `refreshToken`, không xuất hiện trong JSON.
 
@@ -355,7 +370,7 @@ Quy trình mỗi lượt: **PARSE** (prompt thành JSON có cấu trúc, bỏ qu
 
 ## Migration
 
-Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
+Migration mới nhất: `src/db/drizzle/0002_add_password_reset_and_social.sql` (bảng `identity.password_reset_otps`, `identity.social_accounts`). **Chưa được áp lên database**: cần người dùng duyệt rồi chạy file SQL trong một transaction (giống cách đã áp `0001_add_banners.sql`). Chưa áp thì `POST /identity/forgot-password` và `POST /identity/google` sẽ lỗi 500 vì thiếu bảng; các API khác không bị ảnh hưởng. Chưa có file snapshot `meta/0002_snapshot.json` (sinh bằng `drizzle-kit generate` khi cần).
 
 > **Lưu ý khi áp migration.** Database hiện tại được tạo bằng `drizzle-kit pull`, chưa có bảng `drizzle.__drizzle_migrations`, và các bảng của `0000` đã tồn tại sẵn. Vì vậy `pnpm db:migrate` sẽ cố chạy lại `0000` và lỗi. `0001` đã được áp thủ công (chạy riêng file SQL trong một transaction). Trước khi dùng `db:migrate` cho migration sau, cần đánh dấu `0000` và `0001` là đã chạy.
 >
@@ -374,6 +389,10 @@ Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `s
 | `PORT` | Không | `5000` |
 | `ACCESS_TOKEN_TTL_SECONDS` | Không | `900` |
 | `REFRESH_TOKEN_TTL_DAYS` | Không | `30` |
+| `REFRESH_SESSION_TTL_HOURS` | Không | `24` |
+| `GOOGLE_CLIENT_ID` | Không | (trống: `POST /identity/google` trả 503) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Không | Gửi email OTP. Thiếu `SMTP_HOST` thì mail chỉ được in ra console ở môi trường phát triển (production không in). Mặc định `SMTP_PORT=587`. Gmail: dùng mật khẩu ứng dụng (App Password) cho `SMTP_PASS` |
+| `FORGOT_PASSWORD_RATE_LIMIT_PER_15_MINUTES`, `RESET_PASSWORD_RATE_LIMIT_PER_15_MINUTES` | Không | `5`, `10` |
 | `CORS_ORIGIN` | Không | `http://localhost:5173` |
 | `COOKIE_SECURE` | Không | `false` |
 | `DATABASE_SSL` | Không | `true` |

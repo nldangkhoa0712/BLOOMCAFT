@@ -23,4 +23,6 @@ const env = getEnv();
 
 export const registerRateLimiter = createLimiter(60 * 60 * 1000, env.REGISTER_RATE_LIMIT_PER_HOUR);
 export const loginRateLimiter = createLimiter(15 * 60 * 1000, env.LOGIN_RATE_LIMIT_PER_15_MINUTES);
-export const refreshRateLimiter = createLimiter(15 * 60 * 1000, env.REFRESH_RATE_LIMIT_PER_15_MINUTES);
+export const forgotPasswordRateLimiter = createLimiter(15 * 60 * 1000, env.FORGOT_PASSWORD_RATE_LIMIT_PER_15_MINUTES);
+export const resetPasswordRateLimiter = createLimiter(15 * 60 * 1000, env.RESET_PASSWORD_RATE_LIMIT_PER_15_MINUTES);
+export const refreshRateLimiter =createLimiter(15 * 60 * 1000, env.REFRESH_RATE_LIMIT_PER_15_MINUTES);

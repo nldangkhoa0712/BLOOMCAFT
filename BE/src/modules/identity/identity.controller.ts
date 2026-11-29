@@ -4,19 +4,27 @@ import { ApiError } from '../../utils/api-error';
 import { sendStatusSuccess, sendSuccess } from '../../utils/api-response';
 import { readCookie } from '../../utils/cookies';
 import * as identityService from './identity.service';
-import type { LoginInput, RegisterInput, UpdateProfileInput } from './identity.schema';
+import type {
+    ForgotPasswordInput,
+    GoogleLoginInput,
+    LoginInput,
+    RegisterInput,
+    ResetPasswordInput,
+    UpdateProfileInput,
+} from './identity.schema';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
 const REFRESH_COOKIE_PATH = '/api/v1/identity';
 
-function setRefreshCookie(response: Response, token: string): void {
+/** Phiên ghi nhớ có `maxAge`; phiên thường là cookie phiên (mất khi đóng trình duyệt). */
+function setRefreshCookie(response: Response, token: string, persistent: boolean): void {
     const env = getEnv();
     response.cookie(REFRESH_COOKIE_NAME, token, {
         httpOnly: true,
         secure: env.NODE_ENV === 'production' || env.COOKIE_SECURE,
         sameSite: 'lax',
         path: REFRESH_COOKIE_PATH,
-        maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+        ...(persistent ? { maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000 } : {}),
     });
 }
 
@@ -27,7 +35,23 @@ export async function register(request: Request, response: Response): Promise<Re
 
 export async function login(request: Request, response: Response): Promise<Response> {
     const result = await identityService.login(request.body as LoginInput);
-    setRefreshCookie(response, result.refreshToken);
+    setRefreshCookie(response, result.refreshToken, result.persistent);
+    return sendSuccess(response, { accessToken: result.accessToken, profile: result.profile });
+}
+
+export async function forgotPassword(request: Request, response: Response): Promise<Response> {
+    await identityService.forgotPassword(request.body as ForgotPasswordInput);
+    return sendStatusSuccess(response);
+}
+
+export async function resetPassword(request: Request, response: Response): Promise<Response> {
+    await identityService.resetPassword(request.body as ResetPasswordInput);
+    return sendStatusSuccess(response);
+}
+
+export async function googleLogin(request: Request, response: Response): Promise<Response> {
+    const result = await identityService.loginWithGoogle(request.body as GoogleLoginInput);
+    setRefreshCookie(response, result.refreshToken, result.persistent);
     return sendSuccess(response, { accessToken: result.accessToken, profile: result.profile });
 }
 
@@ -38,7 +62,7 @@ export async function refresh(request: Request, response: Response): Promise<Res
     }
 
     const result = await identityService.refresh(currentRefreshToken);
-    setRefreshCookie(response, result.refreshToken);
+    setRefreshCookie(response, result.refreshToken, result.persistent);
     return sendSuccess(response, { accessToken: result.accessToken });
 }
 

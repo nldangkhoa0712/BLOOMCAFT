@@ -15,6 +15,8 @@ const envSchema = z.object({
     JWT_AUDIENCE: z.string().min(1, 'JWT_AUDIENCE là bắt buộc'),
     ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    /** Thời hạn phiên khi khách KHÔNG chọn "Ghi nhớ đăng nhập". Phải ngắn hơn REFRESH_TOKEN_TTL_DAYS để phân biệt được hai loại phiên. */
+    REFRESH_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(24),
     CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
     COOKIE_SECURE: booleanFromString,
     DATABASE_SSL: z
@@ -27,6 +29,17 @@ const envSchema = z.object({
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+    /** OAuth Client ID của Google (công khai). Không có thì `POST /identity/google` trả `503 GOOGLE_NOT_CONFIGURED`. */
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    /** Gửi email OTP. Thiếu `SMTP_HOST` thì không gửi thật: môi trường phát triển chỉ in nội dung mail ra console. */
+    SMTP_HOST: z.string().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().positive().max(65535).default(587),
+    SMTP_SECURE: booleanFromString,
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASS: z.string().min(1).optional(),
+    SMTP_FROM: z.string().min(1).default('BloomCraft <no-reply@bloomcraft.local>'),
+    FORGOT_PASSWORD_RATE_LIMIT_PER_15_MINUTES: z.coerce.number().int().positive().default(5),
+    RESET_PASSWORD_RATE_LIMIT_PER_15_MINUTES: z.coerce.number().int().positive().default(10),
     /** Khoá OpenAI API cho AI Designer. Không có khoá thì API thiết kế trả `503 AI_NOT_CONFIGURED`, phần còn lại vẫn chạy. */
     OPENAI_API_KEY: z.string().min(1).optional(),
     OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),

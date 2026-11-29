@@ -32,6 +32,7 @@ import { CheckoutPage } from '@/features/orders/pages/CheckoutPage'
 import { OrderDetailPage } from '@/features/orders/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/orders/pages/OrdersPage'
 import { HomePage } from '@/features/home/pages/HomePage'
+import { ForgotPasswordPage } from '@/features/identity/pages/ForgotPasswordPage'
 import { LoginPage } from '@/features/identity/pages/LoginPage'
 import { ProfilePage } from '@/features/identity/pages/ProfilePage'
 import { RegisterPage } from '@/features/identity/pages/RegisterPage'
@@ -50,6 +51,10 @@ export const router = createBrowserRouter([
       {
         path: '/register',
         element: <RegisterPage />,
+      },
+      {
+        path: '/forgot-password',
+        element: <ForgotPasswordPage />,
       },
     ],
   },

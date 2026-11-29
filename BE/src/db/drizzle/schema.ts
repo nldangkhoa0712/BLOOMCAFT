@@ -301,6 +301,42 @@ export const refreshTokensInIdentity = identity.table("refresh_tokens", {
 	unique("refresh_tokens_token_hash_key").on(table.tokenHash),
 ]);
 
+export const passwordResetOtpsInIdentity = identity.table("password_reset_otps", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	codeHash: text("code_hash").notNull(),
+	expiresAt: timestamp("expires_at", { precision: 3, withTimezone: true, mode: 'string' }).notNull(),
+	attempts: integer().default(0).notNull(),
+	consumedAt: timestamp("consumed_at", { precision: 3, withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ix_password_reset_otps_user_created").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [usersInIdentity.id],
+			name: "password_reset_otps_user_id_fkey"
+		}).onDelete("cascade"),
+	check("password_reset_otps_attempts_check", sql`attempts >= 0`),
+]);
+
+export const socialAccountsInIdentity = identity.table("social_accounts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	provider: varchar({ length: 20 }).notNull(),
+	providerUserId: varchar("provider_user_id", { length: 255 }).notNull(),
+	email: varchar({ length: 255 }),
+	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [usersInIdentity.id],
+			name: "social_accounts_user_id_fkey"
+		}).onDelete("cascade"),
+	unique("social_accounts_provider_user_key").on(table.provider, table.providerUserId),
+	unique("social_accounts_user_provider_key").on(table.userId, table.provider),
+	check("social_accounts_provider_check", sql`(provider)::text = ANY ((ARRAY['GOOGLE'::character varying])::text[])`),
+]);
+
 export const categoriesInCatalog = catalog.table("categories", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	name: varchar({ length: 150 }).notNull(),

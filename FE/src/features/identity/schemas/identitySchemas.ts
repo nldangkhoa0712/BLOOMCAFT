@@ -46,6 +46,7 @@ export const loginSchema = z.object({
     .string()
     .min(1, 'Vui lòng nhập mật khẩu')
     .max(32, 'Mật khẩu không được vượt quá 32 ký tự'),
+  rememberMe: z.boolean(),
 })
 
 export const registerSchema = z
@@ -58,6 +59,22 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  })
+
+export const forgotPasswordSchema = z.object({ email: emailSchema })
+
+export const resetPasswordSchema = z
+  .object({
+    confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu'),
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Mã OTP gồm 6 chữ số'),
+    password: passwordSchema,
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Mật khẩu xác nhận không khớp',
@@ -78,4 +95,6 @@ export const profileSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>
 export type RegisterFormValues = z.infer<typeof registerSchema>
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
 export type ProfileFormValues = z.infer<typeof profileSchema>

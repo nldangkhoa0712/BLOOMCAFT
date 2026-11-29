@@ -2,10 +2,12 @@ import type { AxiosInstance } from 'axios'
 import { z } from 'zod'
 
 import type {
+  GoogleLoginCommand,
   LoginCommand,
   LoginResult,
   RegisterCommand,
   IdentityProfile,
+  ResetPasswordCommand,
   UpdateProfileCommand,
 } from '@/features/identity/types/identity'
 import { apiClient, sessionClient } from '@/shared/api/client'
@@ -57,6 +59,44 @@ export function createIdentityService(
           skipAuthRefresh: true,
         })
         return loginResponseSchema.parse(response.data).data
+      } catch (error) {
+        throw normalizeApiError(error)
+      }
+    },
+
+    async loginWithGoogle(command: GoogleLoginCommand): Promise<LoginResult> {
+      try {
+        const response = await client.post('/api/v1/identity/google', command, {
+          skipAuth: true,
+          skipAuthRefresh: true,
+        })
+        return loginResponseSchema.parse(response.data).data
+      } catch (error) {
+        throw normalizeApiError(error)
+      }
+    },
+
+    /** BE luôn trả thành công dù email có tồn tại hay không (không lộ danh sách tài khoản). */
+    async forgotPassword(email: string): Promise<void> {
+      try {
+        const response = await client.post(
+          '/api/v1/identity/forgot-password',
+          { email },
+          { skipAuth: true, skipAuthRefresh: true },
+        )
+        statusSuccessSchema.parse(response.data)
+      } catch (error) {
+        throw normalizeApiError(error)
+      }
+    },
+
+    async resetPassword(command: ResetPasswordCommand): Promise<void> {
+      try {
+        const response = await client.post('/api/v1/identity/reset-password', command, {
+          skipAuth: true,
+          skipAuthRefresh: true,
+        })
+        statusSuccessSchema.parse(response.data)
       } catch (error) {
         throw normalizeApiError(error)
       }

@@ -1,5 +1,6 @@
-import { Field, Input, VStack } from '@chakra-ui/react'
+import { Box, Checkbox, Field, Input, VStack } from '@chakra-ui/react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { PasswordField } from '@/features/identity/components/PasswordField'
@@ -22,8 +23,10 @@ export function LoginForm({ defaultEmail = '', isSubmitting = false, onSubmit }:
     handleSubmit,
     register,
     setError,
+    setValue,
+    watch,
   } = useForm<LoginFormValues>({
-    defaultValues: { email: defaultEmail, password: '' },
+    defaultValues: { email: defaultEmail, password: '', rememberMe: false },
     mode: 'onBlur',
     reValidateMode: 'onChange',
     resolver: zodResolver(loginSchema),
@@ -96,6 +99,30 @@ export function LoginForm({ defaultEmail = '', isSubmitting = false, onSubmit }:
           placeholder="Nhập mật khẩu của bạn"
           registration={register('password')}
         />
+
+        <Box alignItems="center" display="flex" flexWrap="wrap" gap="3" justifyContent="space-between">
+        <Checkbox.Root
+          checked={watch('rememberMe')}
+          onCheckedChange={(event) => setValue('rememberMe', event.checked === true)}
+        >
+          <Checkbox.HiddenInput />
+          <Checkbox.Control
+            borderColor="border.default"
+            color="primary.onSoft"
+            _checked={{ bg: 'primary.soft', borderColor: 'primary.main' }}
+            _focusVisible={{ outlineColor: 'primary.main', outlineOffset: '2px' }}
+          >
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Checkbox.Label color="text.body">Ghi nhớ đăng nhập 30 ngày</Checkbox.Label>
+        </Checkbox.Root>
+        <Link
+          className="text-sm font-semibold text-primary-main underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main"
+          to="/forgot-password"
+        >
+          Quên mật khẩu?
+        </Link>
+        </Box>
 
         <PrimaryButton
           disabled={submitting}
