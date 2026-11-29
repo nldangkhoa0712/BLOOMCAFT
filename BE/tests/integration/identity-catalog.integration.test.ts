@@ -176,7 +176,8 @@ runIntegration('Identity và Catalog API với PostgreSQL thật', () => {
 
     it('lọc danh sách và lấy chi tiết sản phẩm public', async () => {
         const list = await request(app).get('/api/v1/catalog/products').query({
-            search: marker,
+            // Tìm theo tên đầy đủ: test phân trang thêm sản phẩm thứ hai cùng `marker` trong cùng danh mục.
+            search: `TEST Product ${marker}`,
             category: categorySlug,
             sort: 'price_asc',
         });
