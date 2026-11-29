@@ -9,4 +9,5 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { end: true, label: 'Trang chủ', to: '/' },
   { label: 'Sản phẩm', to: '/products' },
+  { label: 'AI Designer', to: '/designer' },
 ]

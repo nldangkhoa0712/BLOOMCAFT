@@ -23,6 +23,9 @@ import { AdminUserDetailPage } from '@/features/admin/pages/AdminUserDetailPage'
 import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
+import { DesignDetailPage } from '@/features/designer/pages/DesignDetailPage'
+import { DesignerPage } from '@/features/designer/pages/DesignerPage'
+import { DesignHistoryPage } from '@/features/designer/pages/DesignHistoryPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
 import { CheckoutPage } from '@/features/orders/pages/CheckoutPage'
@@ -113,6 +116,18 @@ export const router = createBrowserRouter([
           {
             path: 'account/orders/:orderId',
             element: <OrderDetailPage />,
+          },
+          {
+            path: 'designer',
+            element: <DesignerPage />,
+          },
+          {
+            path: 'designer/history',
+            element: <DesignHistoryPage />,
+          },
+          {
+            path: 'designer/:designId',
+            element: <DesignDetailPage />,
           },
           {
             path: 'cart',

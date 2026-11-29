@@ -1,5 +1,5 @@
 import { Avatar, Box, HStack, Menu, Portal, Text } from '@chakra-ui/react'
-import { ChevronDown, LogOut, Package, Settings, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Package, Settings, Sparkles, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAppSelector } from '@/app/store/hooks'
@@ -40,6 +40,7 @@ function AuthenticatedMenu() {
   function handleSelect(value: string) {
     if (value === 'profile') navigate('/account/profile')
     if (value === 'orders') navigate('/account/orders')
+    if (value === 'designs') navigate('/designer/history')
     if (value === 'admin') navigate('/admin/products')
     if (value === 'logout') {
       logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })
@@ -110,6 +111,13 @@ function AuthenticatedMenu() {
             >
               <Package aria-hidden size={16} />
               Đơn hàng của tôi
+            </Menu.Item>
+            <Menu.Item
+              _highlighted={{ bg: 'primary.soft', color: 'primary.onSoft' }}
+              value="designs"
+            >
+              <Sparkles aria-hidden size={16} />
+              Thiết kế của tôi
             </Menu.Item>
             {isAdmin ? (
               <Menu.Item
