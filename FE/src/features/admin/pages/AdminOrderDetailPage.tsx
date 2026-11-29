@@ -195,6 +195,15 @@ export function AdminOrderDetailPage() {
             </Box>
           </Box>
 
+          {order.status !== 'PENDING' && order.status !== 'CANCELLED' ? (
+            <Text color="text.muted" fontSize="sm">
+              Hành trình làm hoa của đơn này:{' '}
+              <Link className="text-primary-main underline" to={`/admin/journeys?search=${encodeURIComponent(order.orderNumber)}`}>
+                xem các bó hoa
+              </Link>
+            </Text>
+          ) : null}
+
           <Box {...cardProps} aria-labelledby="admin-order-history" as="section" p={{ base: '4', md: '6' }}>
             <Heading as="h2" color="text.heading" id="admin-order-history" size="lg">
               Lịch sử trạng thái

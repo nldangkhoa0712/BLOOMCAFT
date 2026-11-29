@@ -56,6 +56,20 @@ export interface OrderStatusEntry {
   toStatus: OrderStatus
 }
 
+/** Hành trình làm hoa của một bó, chỉ phần khách được xem (bước, trạng thái và ảnh công khai). */
+export interface OrderJourney {
+  id: string
+  itemName: string
+  status: 'CANCELLED' | 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED' | 'QC_PENDING' | 'READY'
+  steps: Array<{
+    code: 'ARRANGING' | 'HANDOVER' | 'PREPARING' | 'QC' | 'READY'
+    completedAt: string | null
+    photos: Array<{ caption: string | null; secureUrl: string }>
+    status: 'COMPLETED' | 'IN_PROGRESS' | 'PENDING' | 'REWORK_REQUIRED'
+  }>
+  unitNumber: number
+}
+
 export interface OrderDetail {
   canCancel: boolean
   createdAt: string
@@ -65,6 +79,8 @@ export interface OrderDetail {
   history: OrderStatusEntry[]
   id: string
   items: OrderItem[]
+  /** Rỗng với đơn chưa được xác nhận hoặc đơn cũ. */
+  journeys: OrderJourney[]
   orderNumber: string
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus

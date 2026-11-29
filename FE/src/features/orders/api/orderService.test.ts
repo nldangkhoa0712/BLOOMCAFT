@@ -27,6 +27,7 @@ const detail = {
   history: [{ createdAt: '2026-11-29T03:00:00.000Z', fromStatus: null, reason: 'Khách đặt hàng', toStatus: 'PENDING' }],
   id: orderId,
   items: [item],
+  journeys: [],
   orderNumber: 'BC-261129-7K3F',
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
@@ -123,6 +124,24 @@ describe('orderService', () => {
     const order = await service.get(orderId)
 
     expect(order.items[0]).toMatchObject({ designId: null, ingredients: null, itemType: 'STANDARD' })
+  })
+
+  it('đọc hành trình hoa của đơn, mặc định rỗng với đơn cũ', async () => {
+    const old = createOrderService(createClient({ data: detail, success: true }))
+    expect((await old.get(orderId)).journeys).toEqual([])
+
+    const journey = {
+      id: 'c75659a2-2a83-47a5-93ad-37ebfd2224cf',
+      itemName: 'Bó hồng pastel',
+      status: 'IN_PROGRESS',
+      steps: [
+        { code: 'PREPARING', completedAt: '2026-11-29T04:00:00.000Z', photos: [{ caption: 'Hoa tươi', secureUrl: 'https://example.com/a.jpg' }], status: 'COMPLETED' },
+        { code: 'ARRANGING', completedAt: null, photos: [], status: 'IN_PROGRESS' },
+      ],
+      unitNumber: 1,
+    }
+    const withJourney = createOrderService(createClient({ data: { ...detail, journeys: [journey] }, success: true }))
+    expect((await withJourney.get(orderId)).journeys).toEqual([journey])
   })
 
   it('đặt mua thiết kế gửi designId, versionId và không gửi giá', async () => {

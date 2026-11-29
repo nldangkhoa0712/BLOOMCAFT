@@ -64,6 +64,24 @@ const orderDetailSchema = z.object({
   ),
   id: z.string().uuid(),
   items: z.array(orderItemSchema),
+  journeys: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        itemName: z.string(),
+        status: z.enum(['CANCELLED', 'COMPLETED', 'IN_PROGRESS', 'NOT_STARTED', 'QC_PENDING', 'READY']),
+        steps: z.array(
+          z.object({
+            code: z.enum(['ARRANGING', 'HANDOVER', 'PREPARING', 'QC', 'READY']),
+            completedAt: z.string().nullable(),
+            photos: z.array(z.object({ caption: z.string().nullable(), secureUrl: z.string() })),
+            status: z.enum(['COMPLETED', 'IN_PROGRESS', 'PENDING', 'REWORK_REQUIRED']),
+          }),
+        ),
+        unitNumber: z.number().int().positive(),
+      }),
+    )
+    .default([]),
   orderNumber: z.string(),
   paymentMethod: paymentMethodSchema,
   paymentStatus: paymentStatusSchema,

@@ -6,6 +6,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '@/features/admin/components/ConfirmDialog'
 import { formatAddressLine } from '@/features/addresses/utils/formatAddress'
 import { ProductImagePlaceholder } from '@/features/catalog/components/ProductCard'
+import { CustomerJourneyTimeline } from '@/features/fulfillment/components/CustomerJourneyTimeline'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
 import { useCancelOrderMutation, useOrderQuery } from '@/features/orders/hooks/useOrders'
@@ -205,6 +206,8 @@ export function OrderDetailPage() {
               ))}
             </Box>
           </Box>
+
+          <CustomerJourneyTimeline journeys={order.journeys} />
 
           <Box
             as="section"
