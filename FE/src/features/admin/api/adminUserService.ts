@@ -1,7 +1,12 @@
 import type { AxiosInstance } from 'axios'
 import { z } from 'zod'
 
-import type { AdminUserDetail, AdminUserListParams, AdminUserListResult } from '@/features/admin/types/adminUser'
+import type {
+  AdminUserDetail,
+  AdminUserListParams,
+  AdminUserListResult,
+  AssignableRole,
+} from '@/features/admin/types/adminUser'
 import { paginationMetaSchema } from '@/features/orders/api/orderService'
 import { apiClient } from '@/shared/api/client'
 import { apiSuccessSchema } from '@/shared/api/contracts'
@@ -66,6 +71,10 @@ export function createAdminUserService(client: AxiosInstance) {
           return { meta: parsed.meta, users: parsed.data }
         },
       ),
+
+    /** Đặt tập vai trò cấp thêm (ADMIN, FLORIST); `CUSTOMER` luôn được giữ nên không gửi. */
+    updateRoles: (userId: string, roles: AssignableRole[]) =>
+      run(() => client.put(`${userPath(userId)}/roles`, { roles }), parseDetail),
 
     lock: (userId: string) => run(() => client.post(`${userPath(userId)}/lock`), parseDetail),
 

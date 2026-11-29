@@ -75,6 +75,17 @@ describe('adminUserService', () => {
     expect(requests[0]?.url).toBe(`/api/v1/admin/users/${userId}`)
   })
 
+  it('sửa vai trò dùng PUT và chỉ gửi tập vai trò cấp thêm', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const service = createAdminUserService(createClient({ data: detail, success: true }, requests))
+
+    await service.updateRoles(userId, ['FLORIST'])
+
+    expect(requests[0]?.method).toBe('put')
+    expect(requests[0]?.url).toBe(`/api/v1/admin/users/${userId}/roles`)
+    expect(JSON.parse(String(requests[0]?.data))).toEqual({ roles: ['FLORIST'] })
+  })
+
   it('khóa và mở khóa dùng POST đúng đường dẫn', async () => {
     const requests: InternalAxiosRequestConfig[] = []
     const service = createAdminUserService(createClient({ data: detail, success: true }, requests))

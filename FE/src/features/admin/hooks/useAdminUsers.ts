@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { adminUserService } from '@/features/admin/api/adminUserService'
 import { adminUserKeys } from '@/features/admin/hooks/adminUserKeys'
-import type { AdminUserListParams } from '@/features/admin/types/adminUser'
+import type { AdminUserListParams, AssignableRole } from '@/features/admin/types/adminUser'
 
 export function useAdminUsersQuery(params: AdminUserListParams) {
   return useQuery({
@@ -17,6 +17,20 @@ export function useAdminUserQuery(userId: string) {
     enabled: userId !== '',
     queryFn: () => adminUserService.get(userId),
     queryKey: adminUserKeys.detail(userId),
+  })
+}
+
+/** Đổi vai trò; tải lại cả danh sách vì cột vai trò ở danh sách người dùng cũng đổi. */
+export function useUpdateUserRolesMutation(userId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (roles: AssignableRole[]) => adminUserService.updateRoles(userId, roles),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminUserKeys.detail(userId) })
+      void queryClient.invalidateQueries({ queryKey: adminUserKeys.lists() })
+    },
+    onSuccess: (user) => queryClient.setQueryData(adminUserKeys.detail(userId), user),
   })
 }
 

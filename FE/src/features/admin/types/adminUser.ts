@@ -2,6 +2,9 @@ import type { PaginationMeta } from '@/features/catalog/types/catalog'
 
 export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'INACTIVE'
 
+/** Vai trò admin có thể cấp hoặc gỡ. `CUSTOMER` là vai trò nền của mọi tài khoản nên luôn được giữ. */
+export type AssignableRole = 'ADMIN' | 'FLORIST'
+
 export interface AdminUserListParams {
   limit?: number | undefined
   page?: number | undefined

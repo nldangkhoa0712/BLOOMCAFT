@@ -1,4 +1,4 @@
-import type { AdminUserListParams, UserStatus } from '@/features/admin/types/adminUser'
+import type { AdminUserListParams, AssignableRole, UserStatus } from '@/features/admin/types/adminUser'
 
 export const USERS_PAGE_SIZE = 20
 
@@ -26,6 +26,30 @@ const roleLabels: Record<string, string> = {
 /** Vai trò lạ (thêm trong tương lai) hiển thị nguyên mã thay vì bị mất. */
 export function roleLabel(code: string): string {
   return roleLabels[code] ?? code
+}
+
+export const assignableRoleValues: AssignableRole[] = ['FLORIST', 'ADMIN']
+
+/** Các vai trò cấp thêm hiện có của người dùng (bỏ CUSTOMER, luôn được giữ). */
+export function currentAssignableRoles(roles: readonly string[]): AssignableRole[] {
+  return assignableRoleValues.filter((role) => roles.includes(role))
+}
+
+/** Hai tập vai trò có giống nhau không, không phụ thuộc thứ tự. */
+export function sameRoles(a: readonly AssignableRole[], b: readonly AssignableRole[]): boolean {
+  return a.length === b.length && a.every((role) => b.includes(role))
+}
+
+/** Mô tả hệ quả để người sửa vai trò biết trước khi xác nhận. */
+export function roleChangeSummary(current: readonly AssignableRole[], next: readonly AssignableRole[]): string {
+  const added = next.filter((role) => !current.includes(role)).map(roleLabel)
+  const removed = current.filter((role) => !next.includes(role)).map(roleLabel)
+  const parts: string[] = []
+  if (added.length > 0) parts.push(`Cấp thêm: ${added.join(', ')}.`)
+  if (removed.length > 0) {
+    parts.push(`Gỡ: ${removed.join(', ')}. Người dùng sẽ bị đăng xuất khỏi mọi thiết bị để quyền cũ không còn hiệu lực.`)
+  }
+  return parts.join(' ')
 }
 
 /** Đọc bộ lọc từ URL; giá trị sai bị bỏ qua để URL sai không làm hỏng trang. */

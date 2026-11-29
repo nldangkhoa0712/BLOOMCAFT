@@ -4,9 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 
 import { formatAddressLine } from '@/features/addresses/utils/formatAddress'
 import { ConfirmDialog } from '@/features/admin/components/ConfirmDialog'
+import { RoleEditor } from '@/features/admin/components/RoleEditor'
 import { UserStatusBadge } from '@/features/admin/components/UserStatusBadge'
 import { useAdminUserQuery, useChangeUserStatusMutation } from '@/features/admin/hooks/useAdminUsers'
-import { roleLabel } from '@/features/admin/utils/adminUserHelpers'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { normalizeApiError } from '@/shared/api/errors'
 import { formatDateTime } from '@/shared/lib/formatDate'
@@ -201,57 +201,7 @@ export function AdminUserDetailPage() {
         </Box>
 
         <Box display="grid" gap="6">
-          <Box {...cardProps} aria-labelledby="admin-user-roles" as="section" p="5">
-            <Heading as="h2" color="text.heading" id="admin-user-roles" size="lg">
-              Vai trò
-            </Heading>
-            <HStack flexWrap="wrap" gap="2" mt="4">
-              {user.roles.length === 0 ? (
-                <Text color="text.muted">Chưa có vai trò.</Text>
-              ) : (
-                user.roles.map((role) => (
-                  <Badge
-                    bg="primary.soft"
-                    borderColor="primary.main"
-                    borderRadius="full"
-                    borderWidth="1px"
-                    color="primary.onSoft"
-                    key={role}
-                    px="2.5"
-                    py="0.5"
-                  >
-                    {roleLabel(role)}
-                  </Badge>
-                ))
-              )}
-            </HStack>
-            <Button
-              aria-describedby="admin-user-roles-soon"
-              borderColor="border.default"
-              color="text.muted"
-              disabled
-              mt="4"
-              variant="outline"
-              w="full"
-            >
-              Sửa vai trò
-            </Button>
-            <HStack gap="2" id="admin-user-roles-soon" mt="2">
-              <Badge
-                bg="accent.peach"
-                borderColor="accent.peach"
-                borderRadius="full"
-                borderWidth="1px"
-                color="accent.onPeach"
-                px="2"
-              >
-                Coming soon
-              </Badge>
-              <Text color="text.muted" fontSize="xs">
-                Chức năng đổi vai trò đang được phát triển.
-              </Text>
-            </HStack>
-          </Box>
+          <RoleEditor key={user.roles.join(',')} onChanged={setNotice} user={user} />
 
           <Box {...cardProps} aria-labelledby="admin-user-status" as="section" p="5">
             <Heading as="h2" color="text.heading" id="admin-user-status" size="lg">
