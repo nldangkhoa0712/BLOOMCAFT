@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL 
 import { db } from '../../configs/db';
 import {
     finishedGoodsInventoryInInventory,
+    inventoryBalancesInInventory,
     inventoryReservationsInInventory,
     inventoryTransactionsInInventory,
     orderItemsInCommerce,
@@ -12,6 +13,7 @@ import {
 import { containsPattern } from '../../utils/sql-like';
 import { normalizePhone } from '../../utils/phone';
 import type { Tx } from '../addresses/addresses.repository';
+import { fromThousandths, toThousandths } from '../admin-ingredients/admin-ingredients.rules';
 import {
     findItemsOfOrders,
     releaseActiveReservations,
@@ -173,22 +175,95 @@ export type ChangeStatusResult =
     | { status: 'OK' }
     | { status: 'ORDER_NOT_FOUND' }
     | { status: 'INVALID_TRANSITION'; currentStatus: string }
-    | { status: 'INVENTORY_MISMATCH'; productId: string };
+    | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null };
+
+/**
+ * Xuất kho nguyên liệu của bó hoa thiết kế bằng AI: giảm `on_hand_qty` và `reserved_qty`, ghi sổ OUT, chuyển
+ * reservation sang `CONSUMED`. Số lượng là `numeric(12,3)` nên so sánh bằng đơn vị nghìn (số nguyên).
+ */
+async function consumeIngredientReservations(
+    tx: Tx,
+    order: { id: string; orderNumber: string },
+    adminId: string,
+    lines: Array<{ id: string; ingredientId: string; quantity: string }>,
+): Promise<{ status: 'OK' } | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }> {
+    const balanceRows = await tx
+        .select({
+            ingredientId: inventoryBalancesInInventory.ingredientId,
+            onHandQty: inventoryBalancesInInventory.onHandQty,
+            reservedQty: inventoryBalancesInInventory.reservedQty,
+        })
+        .from(inventoryBalancesInInventory)
+        .where(
+            inArray(
+                inventoryBalancesInInventory.ingredientId,
+                lines.map((line) => line.ingredientId),
+            ),
+        )
+        .orderBy(asc(inventoryBalancesInInventory.ingredientId))
+        .for('update');
+    const balanceByIngredient = new Map(balanceRows.map((row) => [row.ingredientId, row]));
+
+    for (const line of lines) {
+        const balance = balanceByIngredient.get(line.ingredientId);
+        const needed = toThousandths(line.quantity);
+        if (!balance || toThousandths(balance.reservedQty) < needed || toThousandths(balance.onHandQty) < needed) {
+            return { status: 'INVENTORY_MISMATCH', productId: null, ingredientId: line.ingredientId };
+        }
+    }
+
+    for (const line of [...lines].sort((a, b) => a.ingredientId.localeCompare(b.ingredientId))) {
+        await tx
+            .update(inventoryBalancesInInventory)
+            .set({
+                onHandQty: sql`${inventoryBalancesInInventory.onHandQty} - ${line.quantity}::numeric`,
+                reservedQty: sql`${inventoryBalancesInInventory.reservedQty} - ${line.quantity}::numeric`,
+                updatedAt: now(),
+            })
+            .where(eq(inventoryBalancesInInventory.ingredientId, line.ingredientId));
+    }
+
+    await tx.insert(inventoryTransactionsInInventory).values(
+        lines.map((line) => ({
+            ingredientId: line.ingredientId,
+            transactionType: 'OUT',
+            quantityDelta: fromThousandths(-toThousandths(line.quantity)),
+            referenceType: 'ORDER',
+            referenceId: order.id,
+            note: `Xuất nguyên liệu cho đơn ${order.orderNumber}`,
+            createdBy: adminId,
+        })),
+    );
+
+    await tx
+        .update(inventoryReservationsInInventory)
+        .set({ status: 'CONSUMED', updatedAt: now() })
+        .where(
+            inArray(
+                inventoryReservationsInInventory.id,
+                lines.map((line) => line.id),
+            ),
+        );
+
+    return { status: 'OK' };
+}
 
 /**
  * Đơn sang SHIPPING: xuất kho thật. Giảm cả `on_hand_qty` và `reserved_qty`, chuyển reservation
- * `ACTIVE` sang `CONSUMED` và ghi sổ `inventory_transactions` loại OUT cho từng sản phẩm.
+ * `ACTIVE` sang `CONSUMED` và ghi sổ `inventory_transactions` loại OUT cho từng sản phẩm thành phẩm
+ * và từng nguyên liệu của bó hoa thiết kế bằng AI.
  * Trả `INVENTORY_MISMATCH` (không ghi gì) nếu dữ liệu tồn lệch so với đơn.
  */
 async function consumeReservations(
     tx: Tx,
     order: { id: string; orderNumber: string },
     adminId: string,
-): Promise<{ status: 'OK' } | { status: 'INVENTORY_MISMATCH'; productId: string }> {
+): Promise<{ status: 'OK' } | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }> {
     const reservations = await tx
         .select({
             id: inventoryReservationsInInventory.id,
             productId: inventoryReservationsInInventory.productId,
+            ingredientId: inventoryReservationsInInventory.ingredientId,
             quantity: inventoryReservationsInInventory.quantity,
         })
         .from(inventoryReservationsInInventory)
@@ -198,8 +273,18 @@ async function consumeReservations(
                 eq(inventoryReservationsInInventory.status, 'ACTIVE'),
             ),
         )
-        .orderBy(asc(inventoryReservationsInInventory.productId))
+        .orderBy(asc(inventoryReservationsInInventory.productId), asc(inventoryReservationsInInventory.ingredientId))
         .for('update');
+
+    const ingredientLines = reservations.flatMap((reservation) =>
+        reservation.ingredientId === null
+            ? []
+            : [{ id: reservation.id, ingredientId: reservation.ingredientId, quantity: reservation.quantity }],
+    );
+    if (ingredientLines.length > 0) {
+        const consumed = await consumeIngredientReservations(tx, order, adminId, ingredientLines);
+        if (consumed.status !== 'OK') return consumed;
+    }
 
     const lines = reservations.flatMap((reservation) =>
         reservation.productId === null
@@ -228,7 +313,7 @@ async function consumeReservations(
     for (const line of lines) {
         const stock = stockByProduct.get(line.productId);
         if (!stock || stock.reservedQty < line.quantity || stock.onHandQty < line.quantity) {
-            return { status: 'INVENTORY_MISMATCH', productId: line.productId };
+            return { status: 'INVENTORY_MISMATCH', productId: line.productId, ingredientId: null };
         }
     }
 

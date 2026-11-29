@@ -1,6 +1,7 @@
 import { ApiError } from '../../utils/api-error';
 import type { PaginationMeta } from '../../utils/api-response';
 import type { OrderItemRow } from '../orders/orders.repository';
+import { readRecipeIngredients, type OrderItemIngredientView } from '../orders/orders.service';
 import * as repository from './admin-orders.repository';
 import type { AdminOrderDetailRow, AdminOrderHistoryRow, AdminOrderRow } from './admin-orders.repository';
 import { allowedTransitions, type AllowedTransitions } from './admin-orders.rules';
@@ -30,6 +31,9 @@ export interface AdminOrderDetailView extends Omit<AdminOrderSummaryView, 'itemC
     discountAmount: string;
     items: Array<{
         productId: string | null;
+        itemType: string;
+        /** Nguyên liệu cần chuẩn bị cho bó hoa thiết kế bằng AI (dòng `CUSTOM`). */
+        ingredients: OrderItemIngredientView[] | null;
         name: string;
         quantity: number;
         unitPrice: string;
@@ -74,6 +78,8 @@ export function buildAdminOrderDetail(
         discountAmount: order.discountAmount,
         items: items.map((item) => ({
             productId: item.productId,
+            itemType: item.itemType,
+            ingredients: item.itemType === 'CUSTOM' ? readRecipeIngredients(item.recipeSnapshot) : null,
             name: item.name,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
@@ -143,7 +149,7 @@ export async function updateOrderStatus(
                 409,
                 'INVENTORY_MISMATCH',
                 'Tồn kho không khớp với đơn hàng nên chưa thể xuất kho. Vui lòng kiểm tra tồn kho sản phẩm.',
-                { productId: result.productId },
+                { productId: result.productId, ingredientId: result.ingredientId },
             );
     }
 }
