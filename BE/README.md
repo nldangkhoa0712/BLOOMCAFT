@@ -307,7 +307,28 @@ Quy tắc: tồn thực tế mới không được thấp hơn `reservedQty` (`4
 
 Quy tắc: số lượng và đơn giá là số thập phân, trả về dạng chuỗi (số lượng 3 chữ số, ví dụ `"12.500"`; đơn giá 2 chữ số). Số lượng nhập tối đa 3 chữ số thập phân và nhỏ hơn 1.000.000; đơn giá tối đa 2 chữ số thập phân. Số lượng được tính bằng đơn vị nghìn (số nguyên) để tránh sai số số thực. Trùng mã trả `409 INGREDIENT_CODE_EXISTS`; không tìm thấy trả `404 INGREDIENT_NOT_FOUND`; các lỗi tồn kho giống phần thành phẩm. Tìm kiếm escape `%`, `_`, `\`.
 
-Công thức bó hoa (`bouquet_recipes`) chưa có API; xem `CS-10` trong `docs/COMING_SOON.md`.
+### Công thức bó hoa (`/admin/recipes`)
+
+Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`).
+
+| Method | Path | Body / Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/recipes` | `page`, `limit` (mặc định 20, tối đa 100), `search` (tên hoặc mã), `source` (`STANDARD`, `AI_CUSTOM`) | Danh sách, mới nhất trước, kèm `itemCount` và `productCount` |
+| `POST` | `/admin/recipes` | `recipeCode`, `name`, `laborCost`, `sellingPrice`, `items: [{ ingredientId, quantity, isSubstitution? }]` | Tạo công thức chuẩn, trả `201` |
+| `GET` | `/admin/recipes/:recipeId` | - | Chi tiết: nguyên liệu (kèm tồn khả dụng và `enough`), sản phẩm đang dùng, `feasibleNow`, `editable` |
+| `PATCH` | `/admin/recipes/:recipeId` | `name`, `laborCost`, `sellingPrice`, `items` (cần ít nhất một) | Sửa; gửi `items` thì thay toàn bộ nguyên liệu; **không đổi được `recipeCode`** |
+| `DELETE` | `/admin/recipes/:recipeId` | - | Xóa công thức chưa gắn với sản phẩm nào |
+| `PUT` | `/admin/recipes/:recipeId/products` | `{ products: [{ productId, isDefault? }] }` | Thay toàn bộ danh sách sản phẩm dùng công thức |
+
+Quy tắc:
+
+- **Chi phí do server tính:** `material_cost` = tổng (số lượng × đơn giá hiện tại của nguyên liệu), làm tròn từng dòng theo đơn vị nhỏ nhất. Mỗi dòng lưu `unit_cost_snapshot` là đơn giá tại thời điểm lưu. Client không gửi được chi phí nguyên liệu, nguồn hay khả năng làm được (field lạ bị từ chối).
+- **Nguyên liệu:** 1 đến 30 dòng, không trùng nguyên liệu; nguyên liệu phải tồn tại (`422 INGREDIENT_NOT_FOUND`) và còn dùng (`422 INGREDIENT_INACTIVE`), kèm `details.ingredientIds`. Số lượng lớn hơn 0, tối đa 3 chữ số thập phân.
+- **Khả năng làm được:** `is_feasible` được lưu lúc tạo hoặc sửa; `feasibleNow` tính lại theo tồn khả dụng ở mỗi lần đọc (mọi nguyên liệu còn dùng và đủ tồn).
+- **Công thức `AI_CUSTOM` chỉ đọc:** sửa hoặc xóa trả `422 RECIPE_READ_ONLY`.
+- **Gắn sản phẩm:** mỗi sản phẩm chỉ có một công thức mặc định; đặt công thức này làm mặc định thì bỏ cờ mặc định của các công thức khác của sản phẩm đó. Sản phẩm không tồn tại hoặc đã xóa trả `422 PRODUCT_NOT_FOUND`.
+- Lỗi khác: `409 RECIPE_CODE_EXISTS` (trùng mã), `409 RECIPE_IN_USE` (xóa công thức còn gắn sản phẩm, kèm `details.productCount`), `404 RECIPE_NOT_FOUND`.
+- Công thức hiện chưa tự trừ tồn nguyên liệu khi có đơn (xem `CS-09` trong `docs/COMING_SOON.md`).
 
 ## Migration
 
