@@ -282,6 +282,7 @@ Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăn
 | --- | --- | --- | --- |
 | `GET` | `/admin/users` | `page`, `limit` (mặc định 20, tối đa 100), `search` (email, tên hoặc số điện thoại), `status` (`ACTIVE`, `INACTIVE`, `BLOCKED`) | Danh sách người dùng, mới tạo trước, kèm `roles` và `orderCount` |
 | `GET` | `/admin/users/:userId` | - | Chi tiết: thông tin, vai trò, số đơn, toàn bộ địa chỉ, `isSelf` và `actions: { canLock, canUnlock }` |
+| `PUT` | `/admin/users/:userId/roles` | `{ "roles": ["FLORIST", "ADMIN"] }` | Đặt tập vai trò cấp thêm (`ADMIN`, `FLORIST`); `CUSTOMER` luôn được giữ. Gỡ vai trò thì thu hồi refresh token của người đó. Lỗi: `422 CANNOT_REMOVE_OWN_ADMIN`, `409 LAST_ADMIN` (không gỡ admin cuối cùng đang hoạt động), `409 FLORIST_HAS_ACTIVE_JOURNEYS` (phải phân công lại bó hoa trước). Thao tác được ghi log `[audit] ROLE_CHANGE` (chưa có bảng kiểm toán, cần migration) |
 | `POST` | `/admin/users/:userId/lock` | - | Khóa tài khoản |
 | `POST` | `/admin/users/:userId/unlock` | - | Mở khóa tài khoản |
 

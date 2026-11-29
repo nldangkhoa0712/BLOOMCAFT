@@ -2,8 +2,8 @@ import { ApiError } from '../../utils/api-error';
 import type { PaginationMeta } from '../../utils/api-response';
 import * as repository from './admin-users.repository';
 import type { AdminUserAddressRow, AdminUserRow } from './admin-users.repository';
-import { canLock, canUnlock, isSelf } from './admin-users.rules';
-import type { AdminUserListQuery } from './admin-users.schema';
+import { canLock, canUnlock, isSelf, type RoleChangeFailure } from './admin-users.rules';
+import type { AdminUserListQuery, UpdateRolesInput } from './admin-users.schema';
 
 export interface AdminUserSummaryView extends AdminUserRow {
     roles: string[];
@@ -71,6 +71,35 @@ export async function getUser(adminId: string, userId: string): Promise<AdminUse
     const detail = await repository.findUserDetail(userId);
     if (!detail) throw userNotFound();
     return buildUserDetail(adminId, detail);
+}
+
+const roleFailureMessages: Record<RoleChangeFailure, { status: number; message: string }> = {
+    CANNOT_REMOVE_OWN_ADMIN: { status: 422, message: 'Bạn không thể tự gỡ quyền quản trị của chính mình' },
+    LAST_ADMIN: { status: 409, message: 'Không thể gỡ quyền của quản trị viên cuối cùng đang hoạt động' },
+    FLORIST_HAS_ACTIVE_JOURNEYS: {
+        status: 409,
+        message: 'Florist này đang phụ trách bó hoa chưa xong. Hãy phân công lại các bó hoa đó trước khi gỡ vai trò',
+    },
+};
+
+/** Đặt tập vai trò cấp thêm (ADMIN, FLORIST) cho người dùng. `CUSTOMER` luôn được giữ. */
+export async function changeRoles(
+    adminId: string,
+    userId: string,
+    input: UpdateRolesInput,
+): Promise<AdminUserDetailView> {
+    const result = await repository.changeUserRoles(adminId, userId, input.roles);
+
+    switch (result.status) {
+        case 'OK':
+            return getUser(adminId, userId);
+        case 'USER_NOT_FOUND':
+            throw userNotFound();
+        case 'FAILED': {
+            const failure = roleFailureMessages[result.reason];
+            throw new ApiError(failure.status, result.reason, failure.message);
+        }
+    }
 }
 
 export async function changeStatus(

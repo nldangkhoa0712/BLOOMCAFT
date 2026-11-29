@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/api-response';
-import type { AdminUserListQuery } from './admin-users.schema';
+import type { AdminUserListQuery, UpdateRolesInput } from './admin-users.schema';
 import * as service from './admin-users.service';
 
 const adminIdOf = (request: Request): string => request.auth!.userId;
@@ -13,6 +13,13 @@ export async function listUsers(request: Request, response: Response): Promise<R
 
 export async function getUser(request: Request, response: Response): Promise<Response> {
     return sendSuccess(response, await service.getUser(adminIdOf(request), userIdOf(request)));
+}
+
+export async function updateRoles(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(
+        response,
+        await service.changeRoles(adminIdOf(request), userIdOf(request), request.body as UpdateRolesInput),
+    );
 }
 
 export async function lockUser(request: Request, response: Response): Promise<Response> {

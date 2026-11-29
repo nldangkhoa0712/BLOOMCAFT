@@ -1,6 +1,8 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../configs/db';
 import {
+    floristAssignmentsInFulfillment,
+    flowerJourneysInFulfillment,
     ordersInCommerce,
     refreshTokensInIdentity,
     rolesInIdentity,
@@ -10,7 +12,14 @@ import {
 } from '../../db/drizzle/schema';
 import { normalizePhone } from '../../utils/phone';
 import { containsPattern } from '../../utils/sql-like';
-import { canLock, canUnlock, isSelf } from './admin-users.rules';
+import {
+    canLock,
+    canUnlock,
+    isSelf,
+    planRoleChange,
+    type AssignableRole,
+    type RoleChangeFailure,
+} from './admin-users.rules';
 import type { AdminUserListQuery } from './admin-users.schema';
 
 const now = (): string => new Date().toISOString();
@@ -150,6 +159,103 @@ export async function findUserDetail(userId: string): Promise<{
     ]);
 
     return { user, roles: roles.get(userId) ?? [], orderCount: orderCounts.get(userId) ?? 0, addresses };
+}
+
+export type ChangeRolesResult =
+    | { status: 'OK'; added: string[]; removed: string[] }
+    | { status: 'USER_NOT_FOUND' }
+    | { status: 'FAILED'; reason: RoleChangeFailure };
+
+/**
+ * Đổi vai trò trong một transaction. Khoá advisory theo thao tác đổi vai trò để hai admin cùng lúc không thể
+ * gỡ quyền của nhau và để hệ thống không còn admin nào. Gỡ vai trò thì thu hồi refresh token của người đó,
+ * nên quyền cũ không còn dùng được sau khi access token (tối đa 15 phút) hết hạn; thêm vai trò có hiệu lực ở lần làm mới kế tiếp.
+ */
+export async function changeUserRoles(
+    adminId: string,
+    userId: string,
+    next: readonly AssignableRole[],
+): Promise<ChangeRolesResult> {
+    return db.transaction(async (tx): Promise<ChangeRolesResult> => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('admin-role-change'))`);
+
+        const [user] = await tx
+            .select({ id: usersInIdentity.id })
+            .from(usersInIdentity)
+            .where(eq(usersInIdentity.id, userId))
+            .for('update')
+            .limit(1);
+        if (!user) return { status: 'USER_NOT_FOUND' };
+
+        const currentRows = await tx
+            .select({ code: rolesInIdentity.code })
+            .from(userRolesInIdentity)
+            .innerJoin(rolesInIdentity, eq(rolesInIdentity.id, userRolesInIdentity.roleId))
+            .where(eq(userRolesInIdentity.userId, userId));
+        const current = currentRows.map((row) => row.code);
+
+        const [admins] = await tx
+            .select({ total: count() })
+            .from(usersInIdentity)
+            .innerJoin(userRolesInIdentity, eq(userRolesInIdentity.userId, usersInIdentity.id))
+            .innerJoin(rolesInIdentity, eq(rolesInIdentity.id, userRolesInIdentity.roleId))
+            .where(and(eq(rolesInIdentity.code, 'ADMIN'), eq(usersInIdentity.status, 'ACTIVE'), ne(usersInIdentity.id, userId)));
+
+        const [journeys] = await tx
+            .select({ total: count() })
+            .from(floristAssignmentsInFulfillment)
+            .innerJoin(flowerJourneysInFulfillment, eq(flowerJourneysInFulfillment.id, floristAssignmentsInFulfillment.journeyId))
+            .where(
+                and(
+                    eq(floristAssignmentsInFulfillment.floristId, userId),
+                    isNull(floristAssignmentsInFulfillment.unassignedAt),
+                    inArray(flowerJourneysInFulfillment.status, ['NOT_STARTED', 'IN_PROGRESS', 'QC_PENDING']),
+                ),
+            );
+
+        const plan = planRoleChange({
+            adminId,
+            userId,
+            current,
+            next,
+            otherActiveAdmins: admins?.total ?? 0,
+            activeFloristJourneys: journeys?.total ?? 0,
+        });
+        if (!plan.ok) return { status: 'FAILED', reason: plan.reason };
+
+        if (plan.add.length > 0 || plan.remove.length > 0) {
+            const roleRows = await tx
+                .select({ id: rolesInIdentity.id, code: rolesInIdentity.code })
+                .from(rolesInIdentity)
+                .where(inArray(rolesInIdentity.code, [...plan.add, ...plan.remove]));
+            const idOf = (code: string) => roleRows.find((row) => row.code === code)!.id;
+
+            if (plan.remove.length > 0) {
+                await tx
+                    .delete(userRolesInIdentity)
+                    .where(
+                        and(
+                            eq(userRolesInIdentity.userId, userId),
+                            inArray(userRolesInIdentity.roleId, plan.remove.map(idOf)),
+                        ),
+                    );
+                await tx
+                    .update(refreshTokensInIdentity)
+                    .set({ revokedAt: now() })
+                    .where(and(eq(refreshTokensInIdentity.userId, userId), isNull(refreshTokensInIdentity.revokedAt)));
+            }
+            if (plan.add.length > 0) {
+                await tx.insert(userRolesInIdentity).values(plan.add.map((code) => ({ userId, roleId: idOf(code) })));
+            }
+
+            // Chưa có bảng nhật ký kiểm toán (cần migration), nên ghi dòng log có cấu trúc để truy vết ai đổi gì.
+            console.info(
+                `[audit] ROLE_CHANGE ${JSON.stringify({ by: adminId, user: userId, added: plan.add, removed: plan.remove })}`,
+            );
+        }
+
+        return { status: 'OK', added: plan.add, removed: plan.remove };
+    });
 }
 
 export type ChangeStatusResult =
