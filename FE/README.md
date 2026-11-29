@@ -131,6 +131,45 @@ Code lives in `src/features/admin` (`api/adminStockService.ts`, `api/adminIngred
 `components/StockActionDialog.tsx`, `components/IngredientFormDialog.tsx`,
 `components/StockLedgerTable.tsx`, `pages/AdminStock*Page.tsx`, `pages/AdminIngredient*Page.tsx`).
 
+## Admin recipes
+
+| Route | Page | Notes |
+| --- | --- | --- |
+| `/admin/recipes` | `AdminRecipesPage` | 20 rows per page, newest first. Filters in the URL: `search` (name or code, debounced), `source` (`STANDARD` or `AI_CUSTOM`) and `page`. |
+| `/admin/recipes/new` | `AdminRecipeFormPage` | Create a standard recipe. |
+| `/admin/recipes/:recipeId` | `AdminRecipeFormPage` | Edit, delete and link to products. |
+
+- A recipe has a code (read-only after creation), a name, labour cost, selling price and 1 to 30
+  ingredient rows (ingredient, quantity with up to 3 decimals, "substitution" flag). Active
+  ingredients come from the ingredient list (first 100); an ingredient already in the recipe is kept
+  in the options even if it was deactivated since.
+- The "Chi phí dự kiến" card is an estimate while editing (`estimateMaterialCost`, same rounding as
+  the server). The server recalculates the material cost from current unit costs when saving, and
+  rejects any attempt to send cost, source or feasibility from the client.
+- Each row shows the current unit cost and available stock. The header badge shows whether the
+  recipe can be made right now (`feasibleNow`), which is recomputed on every read.
+- AI-generated recipes (`AI_CUSTOM`) are read-only: the form fields are disabled with a native
+  `<fieldset disabled>` and the save and delete buttons are hidden.
+- `RecipeProductsCard` links products to a recipe in one save (search, add, mark default, remove).
+  Each product has a single default recipe, so choosing "Mặc định" replaces that product's previous
+  default. A recipe still linked to products cannot be deleted.
+
+Code lives in `src/features/admin` (`api/adminRecipeService.ts`, `hooks/useAdminRecipes.ts`,
+`utils/adminRecipeHelpers.ts`, `schemas/recipeSchemas.ts`, `components/RecipeProductsCard.tsx`,
+`pages/AdminRecipesPage.tsx`, `pages/AdminRecipeFormPage.tsx`).
+
+## Admin "Coming soon" placeholders
+
+Features that are planned but not built have a clearly labelled placeholder so testers do not
+mistake them for bugs:
+
+- The admin sidebar has a "Sắp ra mắt" group (each item with a "Sắp có" badge) that opens a
+  placeholder page with a "Coming soon" badge: florist assignment (`/admin/florists`), flower
+  journey (`/admin/journeys`), quality check (`/admin/quality`) and AI designer (`/admin/ai-designer`).
+  They all render from `pages/AdminComingSoonPages.tsx`.
+- "Sửa vai trò" on `/admin/users/:userId`, "Sửa địa chỉ / ngày giao" on `/admin/orders/:orderId` and
+  the voucher field in checkout are disabled controls with a "Coming soon" badge.
+
 ## Admin users
 
 | Route | Page | Notes |

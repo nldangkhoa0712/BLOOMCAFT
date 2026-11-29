@@ -2,6 +2,12 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 
 import { AdminBannersPage } from '@/features/admin/pages/AdminBannersPage'
 import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
+import {
+  AdminAiDesignerPage,
+  AdminFloristsPage,
+  AdminJourneysPage,
+  AdminQualityPage,
+} from '@/features/admin/pages/AdminComingSoonPages'
 import { AdminIngredientDetailPage } from '@/features/admin/pages/AdminIngredientDetailPage'
 import { AdminIngredientsPage } from '@/features/admin/pages/AdminIngredientsPage'
 import { AdminOrderDetailPage } from '@/features/admin/pages/AdminOrderDetailPage'
@@ -9,6 +15,8 @@ import { AdminOrdersPage } from '@/features/admin/pages/AdminOrdersPage'
 import { AdminLayout } from '@/features/admin/layouts/AdminLayout'
 import { AdminProductFormPage } from '@/features/admin/pages/AdminProductFormPage'
 import { AdminProductsPage } from '@/features/admin/pages/AdminProductsPage'
+import { AdminRecipeFormPage } from '@/features/admin/pages/AdminRecipeFormPage'
+import { AdminRecipesPage } from '@/features/admin/pages/AdminRecipesPage'
 import { AdminStockDetailPage } from '@/features/admin/pages/AdminStockDetailPage'
 import { AdminStockPage } from '@/features/admin/pages/AdminStockPage'
 import { AdminUserDetailPage } from '@/features/admin/pages/AdminUserDetailPage'
@@ -59,6 +67,13 @@ export const router = createBrowserRouter([
           { path: 'inventory/:productId', element: <AdminStockDetailPage /> },
           { path: 'ingredients', element: <AdminIngredientsPage /> },
           { path: 'ingredients/:ingredientId', element: <AdminIngredientDetailPage /> },
+          { path: 'recipes', element: <AdminRecipesPage /> },
+          { path: 'recipes/new', element: <AdminRecipeFormPage /> },
+          { path: 'recipes/:recipeId', element: <AdminRecipeFormPage /> },
+          { path: 'florists', element: <AdminFloristsPage /> },
+          { path: 'journeys', element: <AdminJourneysPage /> },
+          { path: 'quality', element: <AdminQualityPage /> },
+          { path: 'ai-designer', element: <AdminAiDesignerPage /> },
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'users/:userId', element: <AdminUserDetailPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },

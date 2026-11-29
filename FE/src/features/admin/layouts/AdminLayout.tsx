@@ -1,4 +1,4 @@
-import { Box, CloseButton, Drawer, Flex, HStack, IconButton, Portal, Text, VStack } from '@chakra-ui/react'
+import { Badge, Box, CloseButton, Drawer, Flex, HStack, IconButton, Portal, Text, VStack } from '@chakra-ui/react'
 import {
   ArrowLeft,
   ClipboardList,
@@ -6,7 +6,12 @@ import {
   GalleryHorizontal,
   MenuIcon,
   Package,
+  Route,
+  ScrollText,
+  ShieldCheck,
+  Sparkles,
   Tags,
+  UserCheck,
   Users,
   Warehouse,
   type LucideIcon,
@@ -28,9 +33,18 @@ const adminNavItems: AdminNavItem[] = [
   { icon: Package, label: 'Sản phẩm', to: '/admin/products' },
   { icon: Warehouse, label: 'Tồn kho', to: '/admin/inventory' },
   { icon: Flower2, label: 'Nguyên liệu', to: '/admin/ingredients' },
+  { icon: ScrollText, label: 'Công thức', to: '/admin/recipes' },
   { icon: Tags, label: 'Danh mục', to: '/admin/categories' },
   { icon: Users, label: 'Người dùng', to: '/admin/users' },
   { icon: GalleryHorizontal, label: 'Banner', to: '/admin/banners' },
+]
+
+/** Chức năng chưa làm: vẫn có mục và trang giữ chỗ có nhãn rõ để người dùng biết đây là kế hoạch, không phải lỗi. */
+const comingSoonNavItems: AdminNavItem[] = [
+  { icon: UserCheck, label: 'Phân công florist', to: '/admin/florists' },
+  { icon: Route, label: 'Hành trình hoa', to: '/admin/journeys' },
+  { icon: ShieldCheck, label: 'Kiểm tra chất lượng', to: '/admin/quality' },
+  { icon: Sparkles, label: 'AI Designer', to: '/admin/ai-designer' },
 ]
 
 const linkClass =
@@ -56,6 +70,41 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           {label}
         </NavLink>
       ))}
+      <Box borderColor="border.default" borderTopWidth="1px" mt="3" pt="3">
+        <HStack gap="2" px="3" pb="1">
+          <Text color="text.muted" fontSize="xs" fontWeight="semibold" letterSpacing="0.08em" textTransform="uppercase">
+            Sắp ra mắt
+          </Text>
+        </HStack>
+        {comingSoonNavItems.map(({ icon: Icon, label, to }) => (
+          <NavLink
+            className={({ isActive }) =>
+              `${linkClass} ${
+                isActive
+                  ? 'bg-primary-soft text-primary-onSoft'
+                  : 'text-text-muted hover:bg-accent-peach hover:text-accent-onPeach'
+              }`
+            }
+            key={to}
+            onClick={onNavigate}
+            to={to}
+          >
+            <Icon aria-hidden size={18} />
+            <span className="flex-1">{label}</span>
+            <Badge
+              bg="accent.peach"
+              borderColor="accent.peach"
+              borderRadius="full"
+              borderWidth="1px"
+              color="accent.onPeach"
+              fontSize="2xs"
+              px="1.5"
+            >
+              Sắp có
+            </Badge>
+          </NavLink>
+        ))}
+      </Box>
       <Box borderColor="border.default" borderTopWidth="1px" mt="3" pt="3">
         <Link
           className={`${linkClass} text-text-muted hover:bg-accent-peach hover:text-accent-onPeach`}

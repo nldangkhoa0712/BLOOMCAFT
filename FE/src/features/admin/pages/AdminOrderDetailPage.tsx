@@ -1,4 +1,4 @@
-import { Box, Button, Heading, HStack, Text } from '@chakra-ui/react'
+import { Badge, Box, Button, Heading, HStack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -268,6 +268,33 @@ export function AdminOrderDetailPage() {
               <InfoRow label="Ngày giao" value={formatDateOnly(order.deliveryDate)} />
               {order.deliveryNote ? <InfoRow label="Ghi chú" value={order.deliveryNote} /> : null}
             </Box>
+            <Button
+              aria-describedby="admin-order-edit-soon"
+              borderColor="border.default"
+              color="text.muted"
+              disabled
+              mt="4"
+              size="sm"
+              variant="outline"
+              w="full"
+            >
+              Sửa địa chỉ / ngày giao
+            </Button>
+            <HStack gap="2" id="admin-order-edit-soon" mt="2">
+              <Badge
+                bg="accent.peach"
+                borderColor="accent.peach"
+                borderRadius="full"
+                borderWidth="1px"
+                color="accent.onPeach"
+                px="2"
+              >
+                Coming soon
+              </Badge>
+              <Text color="text.muted" fontSize="xs">
+                Chưa hỗ trợ sửa thông tin giao hàng của đơn đã tạo.
+              </Text>
+            </HStack>
           </Box>
 
           <Box {...cardProps} aria-labelledby="admin-order-payment" as="section" p="5">
