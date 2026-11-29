@@ -72,3 +72,12 @@ export async function deleteProductImage(publicId: string): Promise<void> {
 }
 
 export const deleteBannerImage = deleteProductImage;
+
+const JOURNEY_PHOTO_FOLDER = 'bloomcraft/journeys';
+
+/** Ảnh từng bước làm hoa (hành trình hoa). */
+export function uploadJourneyPhoto(buffer: Buffer): Promise<StoredImage> {
+    return uploadToFolder(buffer, JOURNEY_PHOTO_FOLDER);
+}
+
+export const deleteJourneyPhoto = deleteProductImage;
