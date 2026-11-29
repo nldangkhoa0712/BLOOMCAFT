@@ -170,6 +170,22 @@ export function AdminOrderDetailPage() {
                     <Text color="text.muted" fontSize="sm">
                       {formatVnd(item.unitPrice)} × {item.quantity}
                     </Text>
+                    {item.itemType === 'CUSTOM' ? (
+                      <Box mt="2">
+                        <Text color="primary.main" fontSize="xs" fontWeight="semibold">
+                          Bó hoa thiết kế bằng AI: chuẩn bị nguyên liệu
+                        </Text>
+                        <Box as="ul" color="text.body" fontSize="sm" m="0" pl="4">
+                          {(item.ingredients ?? []).map((ingredient) => (
+                            <li key={ingredient.name}>
+                              {ingredient.name}:{' '}
+                              {Number(ingredient.quantity).toLocaleString('vi-VN', { maximumFractionDigits: 3 })}{' '}
+                              {ingredient.unit}
+                            </li>
+                          ))}
+                        </Box>
+                      </Box>
+                    ) : null}
                   </Box>
                   <Text color="text.heading" fontWeight="semibold">
                     {formatVnd(item.lineTotal)}

@@ -175,6 +175,28 @@ export function OrderDetailPage() {
                     <Text color="text.muted" fontSize="sm">
                       {formatVnd(item.unitPrice)} × {item.quantity}
                     </Text>
+                    {item.itemType === 'CUSTOM' ? (
+                      <Box mt="2">
+                        <Text color="primary.main" fontSize="xs" fontWeight="semibold">
+                          Bó hoa thiết kế bằng AI
+                        </Text>
+                        {item.ingredients ? (
+                          <Text color="text.muted" fontSize="sm">
+                            {item.ingredients
+                              .map(
+                                (ingredient) =>
+                                  `${ingredient.name} ${Number(ingredient.quantity).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${ingredient.unit}`,
+                              )
+                              .join(' · ')}
+                          </Text>
+                        ) : null}
+                        {item.designId ? (
+                          <Link className="text-sm text-primary-main underline" to={`/designer/${item.designId}`}>
+                            Xem thiết kế
+                          </Link>
+                        ) : null}
+                      </Box>
+                    ) : null}
                   </Box>
                   <Text color="text.heading" fontWeight="semibold">
                     {formatVnd(item.lineTotal)}
