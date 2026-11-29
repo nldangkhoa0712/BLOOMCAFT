@@ -1,3 +1,3 @@
 export { zodResolver } from '@hookform/resolvers/zod'
-export { useForm } from 'react-hook-form'
+export { FormProvider, useForm, useFormContext } from 'react-hook-form'
 export { z } from 'zod'

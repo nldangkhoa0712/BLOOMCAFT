@@ -19,7 +19,7 @@ const cartItemSchema = z.object({
   status: z.enum(['INSUFFICIENT_STOCK', 'OK', 'OUT_OF_STOCK', 'UNAVAILABLE']),
 })
 
-const cartSchema = z.object({
+export const cartSchema = z.object({
   hasIssues: z.boolean(),
   itemCount: z.number().int().nonnegative(),
   items: z.array(cartItemSchema),

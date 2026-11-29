@@ -265,11 +265,17 @@ export function CartPage() {
             </Text>
           ) : null}
 
-          <PrimaryButton disabled mt="5" w="full" size="lg">
-            Thanh toán (Coming soon)
-          </PrimaryButton>
+          {cart.hasIssues ? (
+            <PrimaryButton disabled mt="5" w="full" size="lg">
+              Thanh toán
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton asChild mt="5" w="full" size="lg">
+              <Link to="/checkout">Thanh toán</Link>
+            </PrimaryButton>
+          )}
           <Text color="text.muted" fontSize="xs" mt="2" textAlign="center">
-            Bước thanh toán đang được phát triển.
+            Bạn thanh toán khi nhận hàng (COD).
           </Text>
         </Box>
       </Box>

@@ -1,0 +1,160 @@
+import type { AxiosInstance } from 'axios'
+import { z } from 'zod'
+
+import { cartSchema } from '@/features/cart/api/cartService'
+import type {
+  CheckoutQuote,
+  CreateOrderPayload,
+  OrderDetail,
+  OrderListResult,
+  StockIssue,
+} from '@/features/orders/types/order'
+import { apiClient } from '@/shared/api/client'
+import { apiSuccessSchema } from '@/shared/api/contracts'
+import { normalizeApiError } from '@/shared/api/errors'
+
+const orderStatusSchema = z.enum(['CANCELLED', 'COMPLETED', 'CONFIRMED', 'PENDING', 'PROCESSING', 'SHIPPING'])
+const paymentStatusSchema = z.enum(['FAILED', 'PAID', 'REFUNDED', 'UNPAID'])
+const paymentMethodSchema = z.enum(['COD', 'MOMO', 'VNPAY'])
+
+const orderItemSchema = z.object({
+  image: z.object({ altText: z.string().nullable(), secureUrl: z.string().url() }).nullable(),
+  lineTotal: z.string(),
+  name: z.string(),
+  productId: z.string().uuid().nullable(),
+  quantity: z.number().int().positive(),
+  unitPrice: z.string(),
+})
+
+const orderSummarySchema = z.object({
+  canCancel: z.boolean(),
+  createdAt: z.string(),
+  deliveryDate: z.string(),
+  id: z.string().uuid(),
+  itemCount: z.number().int().nonnegative(),
+  orderNumber: z.string(),
+  paymentMethod: paymentMethodSchema,
+  paymentStatus: paymentStatusSchema,
+  previewItems: z.array(orderItemSchema),
+  status: orderStatusSchema,
+  totalAmount: z.string(),
+})
+
+const orderDetailSchema = z.object({
+  canCancel: z.boolean(),
+  createdAt: z.string(),
+  deliveryDate: z.string(),
+  deliveryNote: z.string().nullable(),
+  discountAmount: z.string(),
+  history: z.array(
+    z.object({
+      createdAt: z.string(),
+      fromStatus: orderStatusSchema.nullable(),
+      reason: z.string().nullable(),
+      toStatus: orderStatusSchema,
+    }),
+  ),
+  id: z.string().uuid(),
+  items: z.array(orderItemSchema),
+  orderNumber: z.string(),
+  paymentMethod: paymentMethodSchema,
+  paymentStatus: paymentStatusSchema,
+  recipientName: z.string(),
+  recipientPhone: z.string(),
+  shippingAddress: z.object({
+    addressLine: z.string(),
+    province: z.string(),
+    recipientName: z.string(),
+    recipientPhone: z.string(),
+    ward: z.string().nullable(),
+  }),
+  shippingFee: z.string(),
+  status: orderStatusSchema,
+  subtotal: z.string(),
+  totalAmount: z.string(),
+})
+
+const checkoutQuoteSchema = z.object({
+  cart: cartSchema,
+  discountAmount: z.string(),
+  freeShippingThreshold: z.string(),
+  maxDeliveryDate: z.string(),
+  minDeliveryDate: z.string(),
+  shippingFee: z.string(),
+  subtotal: z.string(),
+  totalAmount: z.string(),
+})
+
+const paginationMetaSchema = z.object({
+  hasNextPage: z.boolean(),
+  hasPreviousPage: z.boolean(),
+  limit: z.number().int(),
+  page: z.number().int(),
+  totalItems: z.number().int(),
+  totalPages: z.number().int(),
+})
+
+const stockIssueSchema = z.object({
+  availableQuantity: z.number().int().nonnegative(),
+  maxQuantity: z.number().int().nonnegative(),
+  name: z.string(),
+  productId: z.string(),
+  requestedQuantity: z.number().int().positive(),
+  status: z.enum(['INSUFFICIENT_STOCK', 'OUT_OF_STOCK', 'UNAVAILABLE']),
+})
+
+const stockIssuesDetailsSchema = z.object({ items: z.array(stockIssueSchema) })
+
+const orderDetailResponseSchema = apiSuccessSchema(orderDetailSchema)
+const checkoutQuoteResponseSchema = apiSuccessSchema(checkoutQuoteSchema)
+const orderListResponseSchema = apiSuccessSchema(z.array(orderSummarySchema)).extend({ meta: paginationMetaSchema })
+
+const ordersPath = '/api/v1/orders'
+
+/** Lấy danh sách dòng thiếu hàng từ `details` của lỗi 409 `INSUFFICIENT_STOCK`; không đúng cấu trúc thì trả mảng rỗng. */
+export function parseStockIssues(details: unknown): StockIssue[] {
+  const parsed = stockIssuesDetailsSchema.safeParse(details)
+  return parsed.success ? parsed.data.items : []
+}
+
+export function createOrderService(client: AxiosInstance) {
+  async function run<T>(request: () => Promise<{ data: unknown }>, parse: (data: unknown) => T): Promise<T> {
+    try {
+      return parse((await request()).data)
+    } catch (error) {
+      throw normalizeApiError(error)
+    }
+  }
+
+  const parseDetail = (data: unknown): OrderDetail => orderDetailResponseSchema.parse(data).data
+
+  return {
+    cancel: (orderId: string, reason?: string) =>
+      run(
+        () => client.post(`${ordersPath}/${encodeURIComponent(orderId)}/cancel`, reason ? { reason } : {}),
+        parseDetail,
+      ),
+
+    create: (payload: CreateOrderPayload) =>
+      run(() => client.post(ordersPath, { ...payload, paymentMethod: 'COD' }), parseDetail),
+
+    get: (orderId: string) => run(() => client.get(`${ordersPath}/${encodeURIComponent(orderId)}`), parseDetail),
+
+    getQuote: () =>
+      run(
+        () => client.get(`${ordersPath}/quote`),
+        (data): CheckoutQuote => checkoutQuoteResponseSchema.parse(data).data,
+      ),
+
+    list: (page: number, limit = 10) =>
+      run(
+        () => client.get(ordersPath, { params: { limit, page } }),
+        (data): OrderListResult => {
+          const parsed = orderListResponseSchema.parse(data)
+          return { meta: parsed.meta, orders: parsed.data }
+        },
+      ),
+  }
+}
+
+export const orderService = createOrderService(apiClient)

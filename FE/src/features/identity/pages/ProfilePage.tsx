@@ -1,5 +1,6 @@
 import { Box, Center, Heading, Spinner, Text, VStack } from '@chakra-ui/react'
 
+import { AddressBook } from '@/features/addresses/components/AddressBook'
 import { ProfileForm } from '@/features/identity/components/ProfileForm'
 import { useProfileQuery } from '@/features/identity/hooks/useProfileQuery'
 import { useUpdateProfileMutation } from '@/features/identity/hooks/useUpdateProfileMutation'
@@ -59,6 +60,8 @@ export function ProfilePage() {
             onSubmit={handleUpdateProfile}
           />
         </Box>
+
+        <AddressBook />
       </VStack>
     </Box>
   )

@@ -9,6 +9,9 @@ import { CartPage } from '@/features/cart/pages/CartPage'
 import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
+import { CheckoutPage } from '@/features/orders/pages/CheckoutPage'
+import { OrderDetailPage } from '@/features/orders/pages/OrderDetailPage'
+import { OrdersPage } from '@/features/orders/pages/OrdersPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { LoginPage } from '@/features/identity/pages/LoginPage'
 import { ProfilePage } from '@/features/identity/pages/ProfilePage'
@@ -73,8 +76,20 @@ export const router = createBrowserRouter([
             element: <ProfilePage />,
           },
           {
+            path: 'account/orders',
+            element: <OrdersPage />,
+          },
+          {
+            path: 'account/orders/:orderId',
+            element: <OrderDetailPage />,
+          },
+          {
             path: 'cart',
             element: <CartPage />,
+          },
+          {
+            path: 'checkout',
+            element: <CheckoutPage />,
           },
         ],
       },
