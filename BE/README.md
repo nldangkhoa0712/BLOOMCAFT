@@ -1,4 +1,4 @@
-# BloomCraft Backend — Identity, Catalog và Banner API
+# BloomCraft Backend — Identity, Catalog, Banner, Giỏ hàng, Địa chỉ và Đơn hàng API
 
 Base URL: `/api/v1`
 
@@ -172,9 +172,75 @@ Quy tắc:
 - Lỗi thường gặp: `404 BANNER_NOT_FOUND`, `422 BANNER_SET_MISMATCH` (sắp xếp sai tập id), `413 IMAGE_TOO_LARGE`, `422 INVALID_IMAGE_TYPE`, `503 IMAGE_STORAGE_NOT_CONFIGURED` (thiếu cấu hình Cloudinary), `502 IMAGE_UPLOAD_FAILED` / `IMAGE_DELETE_FAILED`.
 - Khi xóa, ảnh trên Cloudinary được xóa trước; nếu bước này lỗi thì dòng DB được giữ nguyên. Khi upload thành công nhưng ghi DB thất bại, ảnh vừa upload được dọn lại.
 
+## Giỏ hàng, sổ địa chỉ và đơn hàng API
+
+Mọi route dưới `/cart`, `/addresses` và `/orders` yêu cầu `Authorization: Bearer <accessToken>` (mọi role). Thiếu đăng nhập trả `401 AUTHENTICATION_REQUIRED`. Mọi dữ liệu luôn lọc theo người dùng đang đăng nhập; đơn hoặc địa chỉ của người khác trả `404`.
+
+### Giỏ hàng (`/cart`)
+
+| Method | Path | Body | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/cart` | - | Giỏ hiện tại kèm giá hiện hành, tồn khả dụng và trạng thái từng dòng (`OK`, `UNAVAILABLE`, `OUT_OF_STOCK`, `INSUFFICIENT_STOCK`) |
+| `POST` | `/cart/items` | `{ productId, quantity? }` | Cộng thêm vào giỏ, trả `201` |
+| `PATCH` | `/cart/items/:productId` | `{ quantity }` | Đặt số lượng tuyệt đối |
+| `DELETE` | `/cart/items/:productId` | - | Xóa dòng (idempotent) |
+| `DELETE` | `/cart` | - | Xóa toàn bộ giỏ |
+
+Mỗi dòng tối đa `min(20, tồn khả dụng)`. Tồn khả dụng = `on_hand_qty - reserved_qty`; sản phẩm chưa có dòng tồn kho coi là hết hàng. Giá không lưu trong giỏ, luôn lấy hiện tại từ catalog.
+
+### Sổ địa chỉ (`/addresses`)
+
+| Method | Path | Body | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/addresses` | - | Danh sách, địa chỉ mặc định đứng đầu |
+| `POST` | `/addresses` | `recipientName`, `recipientPhone`, `province`, `addressLine`, `ward?`, `label?`, `isDefault?` | Thêm, trả `201` |
+| `PATCH` | `/addresses/:addressId` | Một hoặc nhiều trường trên, `isDefault` chỉ nhận `true` | Sửa |
+| `PUT` | `/addresses/:addressId/default` | - | Đặt làm mặc định |
+| `DELETE` | `/addresses/:addressId` | - | Xóa |
+
+Quy tắc: tối đa 10 địa chỉ mỗi người (`422 ADDRESS_LIMIT_REACHED`); địa chỉ đầu tiên tự là mặc định; xóa địa chỉ mặc định thì địa chỉ cũ nhất còn lại thành mặc định; số điện thoại Việt Nam (`0xxxxxxxxx` hoặc `+84xxxxxxxxx`), khoảng trắng, dấu chấm, gạch ngang được chuẩn hóa; lỗi `404 ADDRESS_NOT_FOUND`.
+
+### Đơn hàng (`/orders`)
+
+| Method | Path | Body / Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/orders/quote` | - | Báo giá checkout: `cart`, `subtotal`, `shippingFee`, `discountAmount`, `totalAmount`, `freeShippingThreshold`, `minDeliveryDate`, `maxDeliveryDate` |
+| `POST` | `/orders` | Xem bên dưới | Đặt hàng từ giỏ, trả `201` kèm chi tiết đơn |
+| `GET` | `/orders` | `page` (mặc định 1), `limit` (mặc định 10, tối đa 50) | Danh sách đơn của tôi, mới nhất trước, có `meta` phân trang |
+| `GET` | `/orders/:orderId` | - | Chi tiết đơn: sản phẩm, địa chỉ giao, tổng tiền, lịch sử trạng thái |
+| `POST` | `/orders/:orderId/cancel` | `{ reason? }` | Khách huỷ đơn khi còn `PENDING` |
+
+Body đặt hàng (`.strict()`, client không được gửi giá hay phí ship):
+
+```json
+{
+  "addressId": "uuid (địa chỉ đã lưu)",
+  "address": { "recipientName": "...", "recipientPhone": "...", "province": "...", "ward": "...", "addressLine": "..." },
+  "saveAddress": false,
+  "deliveryDate": "YYYY-MM-DD",
+  "deliveryNote": "tối đa 500 ký tự",
+  "paymentMethod": "COD"
+}
+```
+
+Chọn đúng một trong `addressId` hoặc `address`. `saveAddress` chỉ có tác dụng với `address` mới; nếu đã đủ 10 địa chỉ thì đơn vẫn được tạo và địa chỉ không được lưu.
+
+Quy tắc:
+
+- **Thanh toán:** chỉ `COD`; `payment_status` là `UNPAID`. Không có voucher: `discountAmount` luôn `0.00`.
+- **Phí ship:** `30000.00`, miễn phí khi tạm tính từ `500000.00`. Hằng số nằm ở `src/modules/orders/orders.rules.ts`.
+- **Ngày giao:** từ ngày mai tới tối đa 30 ngày, tính theo giờ Việt Nam; ngoài khoảng trả `422 INVALID_DELIVERY_DATE` kèm `minDeliveryDate`, `maxDeliveryDate`.
+- **Mã đơn:** `BC-YYMMDD-XXXX`, 4 ký tự bỏ `O`, `0`, `I`, `1`; trùng thì tạo lại tối đa 5 lần (`503 ORDER_NUMBER_UNAVAILABLE` nếu vẫn trùng).
+- **Tồn kho:** trong một transaction, khóa giỏ rồi khóa dòng `finished_goods_inventory` theo thứ tự id sản phẩm, kiểm tra lại giá và tồn, tăng `reserved_qty`, ghi `inventory_reservations` `ACTIVE`, ghi `order_status_histories`, xóa giỏ. Thiếu hàng trả `409 INSUFFICIENT_STOCK` với `details.items` là các dòng thiếu (`requestedQuantity`, `availableQuantity`, `maxQuantity`, `status`) và giỏ được giữ nguyên.
+- **Huỷ:** chỉ khi `PENDING` (`422 ORDER_NOT_CANCELLABLE` nếu khác); trả lại `reserved_qty`, reservation chuyển `RELEASED`, `payment_status` giữ `UNPAID`.
+- **Dòng đơn:** `item_type = STANDARD`; `product_name_snapshot` và `unit_price` là giá tại thời điểm đặt; `recipe_snapshot` hiện là `{ sku, slug }` vì công thức bó hoa chưa triển khai.
+- Lỗi khác: `422 CART_EMPTY`, `404 ADDRESS_NOT_FOUND`, `404 ORDER_NOT_FOUND`.
+
+Chưa có test chạy trên DB thật cho phần khóa dòng và chống bán lố (xem QA-01 trong `docs/COMING_SOON.md`).
+
 ## Migration
 
-Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
+Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
 
 > **Lưu ý khi áp migration.** Database hiện tại được tạo bằng `drizzle-kit pull`, chưa có bảng `drizzle.__drizzle_migrations`, và các bảng của `0000` đã tồn tại sẵn. Vì vậy `pnpm db:migrate` sẽ cố chạy lại `0000` và lỗi. `0001` đã được áp thủ công (chạy riêng file SQL trong một transaction). Trước khi dùng `db:migrate` cho migration sau, cần đánh dấu `0000` và `0001` là đã chạy.
 >

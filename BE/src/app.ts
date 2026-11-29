@@ -4,11 +4,13 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { getEnv } from './configs/env';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
+import { addressRoutes } from './modules/addresses/addresses.routes';
 import { adminCatalogRoutes } from './modules/admin-catalog/admin-catalog.routes';
 import { bannerAdminRoutes, bannerPublicRoutes } from './modules/banner/banner.routes';
 import { cartRoutes } from './modules/cart/cart.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { identityRoutes } from './modules/identity/identity.routes';
+import { orderRoutes } from './modules/orders/orders.routes';
 
 const env = getEnv();
 const app: Application = express();
@@ -32,6 +34,8 @@ app.get('/health', (_request, response) => {
 app.use('/api/v1/identity', identityRoutes);
 app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/cart', cartRoutes);
+app.use('/api/v1/addresses', addressRoutes);
+app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/banners', bannerPublicRoutes);
 app.use('/api/v1/admin/banners', bannerAdminRoutes);
 app.use('/api/v1/admin', adminCatalogRoutes);
