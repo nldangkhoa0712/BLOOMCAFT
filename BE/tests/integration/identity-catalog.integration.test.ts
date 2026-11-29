@@ -69,7 +69,23 @@ runIntegration('Identity và Catalog API với PostgreSQL thật', () => {
         });
     });
 
+    /** Dọn sản phẩm, ảnh và danh mục TEST: nếu để lại, chúng hiện ra trang bán hàng thật vì có trạng thái ACTIVE. */
     afterAll(async () => {
+        if (dbModule) {
+            const { db } = dbModule;
+            const products = await db
+                .select({ id: schema.productsInCatalog.id })
+                .from(schema.productsInCatalog)
+                .where(inArray(schema.productsInCatalog.sku, [`TEST-${marker}`, `TEST-PAGE-${marker}`]));
+            const productIds = products.map((product) => product.id);
+
+            if (productIds.length) {
+                await db.delete(schema.productImagesInCatalog).where(inArray(schema.productImagesInCatalog.productId, productIds));
+                await db.delete(schema.productCategoriesInCatalog).where(inArray(schema.productCategoriesInCatalog.productId, productIds));
+                await db.delete(schema.productsInCatalog).where(inArray(schema.productsInCatalog.id, productIds));
+            }
+            await db.delete(schema.categoriesInCatalog).where(eq(schema.categoriesInCatalog.slug, categorySlug));
+        }
         await dbModule?.pool.end();
     });
 
