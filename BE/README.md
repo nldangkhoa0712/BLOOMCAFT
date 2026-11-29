@@ -238,6 +238,27 @@ Quy tắc:
 
 Chưa có test chạy trên DB thật cho phần khóa dòng và chống bán lố (xem QA-01 trong `docs/COMING_SOON.md`).
 
+### Quản trị đơn hàng (`/admin/orders`)
+
+Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401 AUTHENTICATION_REQUIRED`, sai role trả `403 FORBIDDEN`).
+
+| Method | Path | Body / Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/orders` | `page`, `limit` (mặc định 20, tối đa 100), `status`, `paymentStatus`, `deliveryFrom`, `deliveryTo` (`YYYY-MM-DD`), `search` | Danh sách mọi đơn, mới nhất trước, có `meta` phân trang |
+| `GET` | `/admin/orders/:orderId` | - | Chi tiết: khách, địa chỉ giao, sản phẩm, tổng tiền, lịch sử (kèm người đổi) và `transitions` |
+| `PATCH` | `/admin/orders/:orderId/status` | `{ status, reason? }` | Chuyển sang bước kế tiếp hoặc huỷ |
+
+Quy tắc:
+
+- `search` khớp một phần, không phân biệt hoa thường, trên mã đơn, tên người nhận hoặc số điện thoại (số điện thoại được chuẩn hóa nên gõ `090 123` vẫn khớp). Ký tự `%`, `_`, `\` được escape.
+- `deliveryFrom` không được sau `deliveryTo`.
+- **Trạng thái:** chỉ đi tiến từng bước `PENDING → CONFIRMED → PROCESSING → SHIPPING → COMPLETED`. Huỷ (`CANCELLED`) chỉ ở `PENDING`, `CONFIRMED`, `PROCESSING` và **bắt buộc** có `reason`; từ `SHIPPING` không huỷ được. Bước sai trả `422 INVALID_STATUS_TRANSITION` kèm `details: { currentStatus, next, canCancel }`. `transitions: { next, canCancel }` trong chi tiết cho biết các thao tác đang được phép.
+- Dòng đơn được khóa (`FOR UPDATE`) và kiểm tra bước sau khi khóa, nên hai admin thao tác cùng lúc thì người sau nhận `422`.
+- **Sang `SHIPPING`:** xuất kho trong cùng transaction. Giảm cả `on_hand_qty` và `reserved_qty`, reservation `ACTIVE` chuyển `CONSUMED`, ghi `inventory_transactions` loại `OUT` (`reference_type = ORDER`) cho từng sản phẩm. Nếu tồn lệch so với đơn thì trả `409 INVENTORY_MISMATCH` (kèm `productId`) và không ghi gì.
+- **Huỷ:** trả lại tồn đã giữ (reservation `RELEASED`), `payment_status` giữ nguyên (`UNPAID`).
+- **Sang `COMPLETED`:** đơn COD đang `UNPAID` tự chuyển `PAID`.
+- Mỗi lần đổi ghi `order_status_histories` kèm `changed_by` là admin thực hiện và `reason`.
+
 ## Migration
 
 Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).

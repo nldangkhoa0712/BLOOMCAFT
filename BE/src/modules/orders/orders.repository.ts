@@ -12,7 +12,7 @@ import {
     productsInCatalog,
 } from '../../db/drizzle/schema';
 import { isUniqueViolation } from '../../utils/db-error';
-import { findAddressForUser, insertAddress } from '../addresses/addresses.repository';
+import { findAddressForUser, insertAddress, type Tx } from '../addresses/addresses.repository';
 import type { AddressFields } from '../addresses/addresses.schema';
 import { availableQuantity } from '../cart/cart.rules';
 import {
@@ -236,6 +236,51 @@ export async function createOrder(params: CreateOrderParams): Promise<CreateOrde
     });
 }
 
+/**
+ * Trả lại tồn đã giữ của đơn: giảm `reserved_qty` và chuyển reservation `ACTIVE` sang `RELEASED`.
+ * Gọi trong transaction đã khóa dòng đơn; khóa dòng tồn kho theo thứ tự id sản phẩm để tránh deadlock.
+ */
+export async function releaseActiveReservations(tx: Tx, orderId: string): Promise<void> {
+    const reservations = await tx
+        .select({
+            id: inventoryReservationsInInventory.id,
+            productId: inventoryReservationsInInventory.productId,
+            quantity: inventoryReservationsInInventory.quantity,
+        })
+        .from(inventoryReservationsInInventory)
+        .where(
+            and(
+                eq(inventoryReservationsInInventory.orderId, orderId),
+                eq(inventoryReservationsInInventory.status, 'ACTIVE'),
+            ),
+        )
+        .orderBy(asc(inventoryReservationsInInventory.productId))
+        .for('update');
+
+    for (const reservation of reservations) {
+        if (reservation.productId === null) continue;
+        await tx
+            .update(finishedGoodsInventoryInInventory)
+            .set({
+                reservedQty: sql`${finishedGoodsInventoryInInventory.reservedQty} - ${Number(reservation.quantity)}`,
+                updatedAt: now(),
+            })
+            .where(eq(finishedGoodsInventoryInInventory.productId, reservation.productId));
+    }
+
+    if (reservations.length > 0) {
+        await tx
+            .update(inventoryReservationsInInventory)
+            .set({ status: 'RELEASED', updatedAt: now() })
+            .where(
+                inArray(
+                    inventoryReservationsInInventory.id,
+                    reservations.map((reservation) => reservation.id),
+                ),
+            );
+    }
+}
+
 export type CancelOrderResult = { status: 'OK' } | { status: 'ORDER_NOT_FOUND' } | { status: 'NOT_CANCELLABLE' };
 
 /** Khách huỷ đơn đang chờ xác nhận: trả lại tồn đã giữ và ghi lịch sử. */
@@ -254,44 +299,7 @@ export async function cancelPendingOrder(
         if (!order) return { status: 'ORDER_NOT_FOUND' };
         if (order.status !== 'PENDING') return { status: 'NOT_CANCELLABLE' };
 
-        const reservations = await tx
-            .select({
-                id: inventoryReservationsInInventory.id,
-                productId: inventoryReservationsInInventory.productId,
-                quantity: inventoryReservationsInInventory.quantity,
-            })
-            .from(inventoryReservationsInInventory)
-            .where(
-                and(
-                    eq(inventoryReservationsInInventory.orderId, orderId),
-                    eq(inventoryReservationsInInventory.status, 'ACTIVE'),
-                ),
-            )
-            .orderBy(asc(inventoryReservationsInInventory.productId))
-            .for('update');
-
-        for (const reservation of reservations) {
-            if (reservation.productId === null) continue;
-            await tx
-                .update(finishedGoodsInventoryInInventory)
-                .set({
-                    reservedQty: sql`${finishedGoodsInventoryInInventory.reservedQty} - ${Number(reservation.quantity)}`,
-                    updatedAt: now(),
-                })
-                .where(eq(finishedGoodsInventoryInInventory.productId, reservation.productId));
-        }
-
-        if (reservations.length > 0) {
-            await tx
-                .update(inventoryReservationsInInventory)
-                .set({ status: 'RELEASED', updatedAt: now() })
-                .where(
-                    inArray(
-                        inventoryReservationsInInventory.id,
-                        reservations.map((reservation) => reservation.id),
-                    ),
-                );
-        }
+        await releaseActiveReservations(tx, orderId);
 
         await tx
             .update(ordersInCommerce)
@@ -364,7 +372,7 @@ const orderColumns = {
     createdAt: ordersInCommerce.createdAt,
 };
 
-async function findItemsOfOrders(orderIds: string[]): Promise<OrderItemRow[]> {
+export async function findItemsOfOrders(orderIds: string[]): Promise<OrderItemRow[]> {
     if (orderIds.length === 0) return [];
 
     return db

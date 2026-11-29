@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { addressFieldsSchema } from '../addresses/addresses.schema';
 
-const isoDateSchema = z
+export const isoDateSchema = z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày giao phải có dạng YYYY-MM-DD')
     .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value), {
