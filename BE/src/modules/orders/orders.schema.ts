@@ -24,6 +24,28 @@ export const createOrderSchema = z
         path: ['address'],
     });
 
+/** Đặt mua một phiên bản thiết kế AI đã chọn. Địa chỉ, ngày giao và ghi chú giống đặt hàng thường. */
+export const createDesignOrderSchema = z
+    .object({
+        designId: z.string().uuid(),
+        versionId: z.string().uuid(),
+        addressId: z.string().uuid().optional(),
+        address: addressFieldsSchema.strict().optional(),
+        saveAddress: z.boolean().default(false),
+        deliveryDate: isoDateSchema,
+        deliveryNote: z.string().trim().max(500).optional(),
+        paymentMethod: z.literal('COD').default('COD'),
+    })
+    .strict()
+    .refine((value) => (value.addressId === undefined) !== (value.address === undefined), {
+        message: 'Chọn một địa chỉ đã lưu hoặc nhập địa chỉ mới',
+        path: ['address'],
+    });
+
+export const designQuoteQuerySchema = z
+    .object({ designId: z.string().uuid(), versionId: z.string().uuid() })
+    .strict();
+
 export const orderParamsSchema = z.object({ orderId: z.string().uuid() });
 
 export const listOrdersQuerySchema = z.object({
@@ -36,5 +58,7 @@ export const cancelOrderSchema = z
     .strict();
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type CreateDesignOrderInput = z.infer<typeof createDesignOrderSchema>;
+export type DesignQuoteQuery = z.infer<typeof designQuoteQuerySchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
 export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;

@@ -1,6 +1,12 @@
 import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/api-response';
-import type { CancelOrderInput, CreateOrderInput, ListOrdersQuery } from './orders.schema';
+import type {
+    CancelOrderInput,
+    CreateDesignOrderInput,
+    CreateOrderInput,
+    DesignQuoteQuery,
+    ListOrdersQuery,
+} from './orders.schema';
 import * as service from './orders.service';
 
 const userIdOf = (request: Request): string => request.auth!.userId;
@@ -23,6 +29,18 @@ export async function createOrder(request: Request, response: Response): Promise
     return sendSuccess(response, await service.createOrder(userIdOf(request), request.body as CreateOrderInput), {
         statusCode: 201,
     });
+}
+
+export async function getDesignQuote(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(response, await service.getDesignQuote(userIdOf(request), request.query as unknown as DesignQuoteQuery));
+}
+
+export async function createDesignOrder(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(
+        response,
+        await service.createDesignOrder(userIdOf(request), request.body as CreateDesignOrderInput),
+        { statusCode: 201 },
+    );
 }
 
 export async function cancelOrder(request: Request, response: Response): Promise<Response> {

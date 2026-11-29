@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../configs/db';
 import {
     aiGenerationLogsInAiDesigner as logs,
@@ -8,6 +8,8 @@ import {
     bouquetRecipesInInventory as recipes,
     ingredientsInInventory as ingredients,
     inventoryBalancesInInventory as balances,
+    orderItemsInCommerce,
+    ordersInCommerce,
 } from '../../db/drizzle/schema';
 import { isUniqueViolation } from '../../utils/db-error';
 import type { Tx } from '../addresses/addresses.repository';
@@ -353,6 +355,8 @@ export interface VersionRow {
     materialCost: string | null;
     laborCost: string | null;
     items: VersionItemRow[];
+    /** Đơn hàng còn hiệu lực (chưa huỷ) đã đặt mua phiên bản này, nếu có. */
+    order: { id: string; orderNumber: string } | null;
 }
 
 /** Thiết kế cùng mọi phiên bản, nguyên liệu và tồn khả dụng hiện tại (để cảnh báo thiếu tồn khi xem lại). */
@@ -418,11 +422,36 @@ export async function findDesignDetail(
         itemsByRecipe.set(recipeId, list);
     }
 
+    const orderRows =
+        versionRows.length === 0
+            ? []
+            : await db
+                  .select({
+                      versionId: orderItemsInCommerce.bouquetDesignVersionId,
+                      id: ordersInCommerce.id,
+                      orderNumber: ordersInCommerce.orderNumber,
+                  })
+                  .from(orderItemsInCommerce)
+                  .innerJoin(ordersInCommerce, eq(ordersInCommerce.id, orderItemsInCommerce.orderId))
+                  .where(
+                      and(
+                          inArray(
+                              orderItemsInCommerce.bouquetDesignVersionId,
+                              versionRows.map((row) => row.id),
+                          ),
+                          ne(ordersInCommerce.status, 'CANCELLED'),
+                      ),
+                  );
+    const orderByVersion = new Map(
+        orderRows.flatMap((row) => (row.versionId ? [[row.versionId, { id: row.id, orderNumber: row.orderNumber }] as const] : [])),
+    );
+
     return {
         design,
         versions: versionRows.map(({ recipeId, ...row }) => ({
             ...row,
             items: recipeId ? (itemsByRecipe.get(recipeId) ?? []) : [],
+            order: orderByVersion.get(row.id) ?? null,
         })),
     };
 }

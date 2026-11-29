@@ -1,9 +1,11 @@
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../configs/db';
 import {
+    bouquetDesignVersionsInAiDesigner,
     cartItemsInCommerce,
     cartsInCommerce,
     finishedGoodsInventoryInInventory,
+    inventoryBalancesInInventory,
     inventoryReservationsInInventory,
     orderItemsInCommerce,
     orderStatusHistoriesInCommerce,
@@ -55,6 +57,78 @@ export type CreateOrderResult =
     | { status: 'ADDRESS_NOT_FOUND' }
     | { status: 'STOCK_ISSUES'; issues: StockIssue[] }
     | { status: 'ORDER_NUMBER_EXHAUSTED' };
+
+/** Địa chỉ giao dạng bản chụp: lấy từ sổ địa chỉ của chính khách, hoặc từ địa chỉ mới nhập. `null` nếu không thấy địa chỉ. */
+export async function resolveShippingSnapshot(
+    tx: Tx,
+    userId: string,
+    source: AddressSource,
+): Promise<ShippingAddressSnapshot | null> {
+    if (source.kind === 'saved') {
+        const saved = await findAddressForUser(tx, userId, source.addressId);
+        if (!saved) return null;
+        return {
+            recipientName: saved.recipientName,
+            recipientPhone: saved.recipientPhone,
+            province: saved.province,
+            ward: saved.ward,
+            addressLine: saved.addressLine,
+        };
+    }
+
+    const value = source.value;
+    return {
+        recipientName: value.recipientName,
+        recipientPhone: value.recipientPhone,
+        province: value.province,
+        ward: value.ward ?? null,
+        addressLine: value.addressLine,
+    };
+}
+
+/** Ghi dòng đơn với mã đơn ngẫu nhiên; trùng mã thì thử lại. `null` nếu hết số lần thử. */
+export async function insertOrderRow(
+    tx: Tx,
+    input: {
+        userId: string;
+        snapshot: ShippingAddressSnapshot;
+        deliveryDate: string;
+        deliveryNote: string | null;
+        totals: ReturnType<typeof computeTotals>;
+        now: Date;
+    },
+): Promise<{ id: string } | null> {
+    for (let attempt = 0; attempt < ORDER_NUMBER_MAX_ATTEMPTS; attempt += 1) {
+        try {
+            // Savepoint: vi phạm unique làm hỏng transaction cha nếu không có lớp này.
+            return await tx.transaction(async (inner) => {
+                const [created] = await inner
+                    .insert(ordersInCommerce)
+                    .values({
+                        orderNumber: generateOrderNumber(input.now),
+                        userId: input.userId,
+                        recipientName: input.snapshot.recipientName,
+                        recipientPhone: input.snapshot.recipientPhone,
+                        shippingAddress: input.snapshot,
+                        deliveryDate: input.deliveryDate,
+                        deliveryNote: input.deliveryNote,
+                        subtotal: input.totals.subtotal,
+                        shippingFee: input.totals.shippingFee,
+                        discountAmount: input.totals.discountAmount,
+                        totalAmount: input.totals.totalAmount,
+                        paymentMethod: 'COD',
+                        paymentStatus: 'UNPAID',
+                        status: 'PENDING',
+                    })
+                    .returning({ id: ordersInCommerce.id });
+                return created!;
+            });
+        } catch (error) {
+            if (!isUniqueViolation(error, 'orders_order_number_key')) throw error;
+        }
+    }
+    return null;
+}
 
 /**
  * Tạo đơn trong một transaction: khóa giỏ, khóa dòng tồn kho theo thứ tự id (tránh deadlock giữa
@@ -123,60 +197,19 @@ export async function createOrder(params: CreateOrderParams): Promise<CreateOrde
         const issues = findStockIssues(lines);
         if (issues.length > 0) return { status: 'STOCK_ISSUES', issues };
 
-        let snapshot: ShippingAddressSnapshot;
-        if (params.address.kind === 'saved') {
-            const saved = await findAddressForUser(tx, userId, params.address.addressId);
-            if (!saved) return { status: 'ADDRESS_NOT_FOUND' };
-            snapshot = {
-                recipientName: saved.recipientName,
-                recipientPhone: saved.recipientPhone,
-                province: saved.province,
-                ward: saved.ward,
-                addressLine: saved.addressLine,
-            };
-        } else {
-            const value = params.address.value;
-            snapshot = {
-                recipientName: value.recipientName,
-                recipientPhone: value.recipientPhone,
-                province: value.province,
-                ward: value.ward ?? null,
-                addressLine: value.addressLine,
-            };
-        }
+        const snapshot = await resolveShippingSnapshot(tx, userId, params.address);
+        if (!snapshot) return { status: 'ADDRESS_NOT_FOUND' };
 
         const totals = computeTotals(subtotalMinorOf(lines));
 
-        let order: { id: string } | undefined;
-        for (let attempt = 0; attempt < ORDER_NUMBER_MAX_ATTEMPTS && !order; attempt += 1) {
-            try {
-                // Savepoint: vi phạm unique làm hỏng transaction cha nếu không có lớp này.
-                order = await tx.transaction(async (inner) => {
-                    const [created] = await inner
-                        .insert(ordersInCommerce)
-                        .values({
-                            orderNumber: generateOrderNumber(params.now),
-                            userId,
-                            recipientName: snapshot.recipientName,
-                            recipientPhone: snapshot.recipientPhone,
-                            shippingAddress: snapshot,
-                            deliveryDate: params.deliveryDate,
-                            deliveryNote: params.deliveryNote,
-                            subtotal: totals.subtotal,
-                            shippingFee: totals.shippingFee,
-                            discountAmount: totals.discountAmount,
-                            totalAmount: totals.totalAmount,
-                            paymentMethod: 'COD',
-                            paymentStatus: 'UNPAID',
-                            status: 'PENDING',
-                        })
-                        .returning({ id: ordersInCommerce.id });
-                    return created!;
-                });
-            } catch (error) {
-                if (!isUniqueViolation(error, 'orders_order_number_key')) throw error;
-            }
-        }
+        const order = await insertOrderRow(tx, {
+            userId,
+            snapshot,
+            deliveryDate: params.deliveryDate,
+            deliveryNote: params.deliveryNote,
+            totals,
+            now: params.now,
+        });
         if (!order) return { status: 'ORDER_NUMBER_EXHAUSTED' };
 
         const items = await tx
@@ -245,6 +278,7 @@ export async function releaseActiveReservations(tx: Tx, orderId: string): Promis
         .select({
             id: inventoryReservationsInInventory.id,
             productId: inventoryReservationsInInventory.productId,
+            ingredientId: inventoryReservationsInInventory.ingredientId,
             quantity: inventoryReservationsInInventory.quantity,
         })
         .from(inventoryReservationsInInventory)
@@ -254,18 +288,28 @@ export async function releaseActiveReservations(tx: Tx, orderId: string): Promis
                 eq(inventoryReservationsInInventory.status, 'ACTIVE'),
             ),
         )
-        .orderBy(asc(inventoryReservationsInInventory.productId))
+        .orderBy(asc(inventoryReservationsInInventory.productId), asc(inventoryReservationsInInventory.ingredientId))
         .for('update');
 
     for (const reservation of reservations) {
-        if (reservation.productId === null) continue;
-        await tx
-            .update(finishedGoodsInventoryInInventory)
-            .set({
-                reservedQty: sql`${finishedGoodsInventoryInInventory.reservedQty} - ${Number(reservation.quantity)}`,
-                updatedAt: now(),
-            })
-            .where(eq(finishedGoodsInventoryInInventory.productId, reservation.productId));
+        if (reservation.productId !== null) {
+            await tx
+                .update(finishedGoodsInventoryInInventory)
+                .set({
+                    reservedQty: sql`${finishedGoodsInventoryInInventory.reservedQty} - ${Number(reservation.quantity)}`,
+                    updatedAt: now(),
+                })
+                .where(eq(finishedGoodsInventoryInInventory.productId, reservation.productId));
+        } else if (reservation.ingredientId !== null) {
+            // Nguyên liệu của bó hoa thiết kế bằng AI: `numeric(12,3)`, nên truyền chuỗi để không mất chữ số thập phân.
+            await tx
+                .update(inventoryBalancesInInventory)
+                .set({
+                    reservedQty: sql`${inventoryBalancesInInventory.reservedQty} - ${reservation.quantity}::numeric`,
+                    updatedAt: now(),
+                })
+                .where(eq(inventoryBalancesInInventory.ingredientId, reservation.ingredientId));
+        }
     }
 
     if (reservations.length > 0) {
@@ -339,6 +383,12 @@ export interface OrderRow {
 export interface OrderItemRow {
     orderId: string;
     productId: string | null;
+    /** `STANDARD` (sản phẩm có sẵn) hoặc `CUSTOM` (bó hoa thiết kế bằng AI). */
+    itemType: string;
+    /** Thiết kế gốc của dòng `CUSTOM`, để quay lại xem phương án. */
+    designId: string | null;
+    /** Bản chụp công thức lúc đặt (chỉ dòng `CUSTOM`). */
+    recipeSnapshot: unknown;
     name: string;
     quantity: number;
     unitPrice: string;
@@ -379,6 +429,9 @@ export async function findItemsOfOrders(orderIds: string[]): Promise<OrderItemRo
         .select({
             orderId: orderItemsInCommerce.orderId,
             productId: orderItemsInCommerce.productId,
+            itemType: orderItemsInCommerce.itemType,
+            designId: bouquetDesignVersionsInAiDesigner.designId,
+            recipeSnapshot: orderItemsInCommerce.recipeSnapshot,
             name: orderItemsInCommerce.productNameSnapshot,
             quantity: orderItemsInCommerce.quantity,
             unitPrice: orderItemsInCommerce.unitPrice,
@@ -387,6 +440,10 @@ export async function findItemsOfOrders(orderIds: string[]): Promise<OrderItemRo
             imageAlt: productImagesInCatalog.altText,
         })
         .from(orderItemsInCommerce)
+        .leftJoin(
+            bouquetDesignVersionsInAiDesigner,
+            eq(bouquetDesignVersionsInAiDesigner.id, orderItemsInCommerce.bouquetDesignVersionId),
+        )
         .leftJoin(
             productImagesInCatalog,
             and(

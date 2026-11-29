@@ -2,6 +2,8 @@ import type { PaginationMeta } from '../../utils/api-response';
 import { ApiError } from '../../utils/api-error';
 import * as cartRepository from '../cart/cart.repository';
 import { buildCartView, type CartView } from '../cart/cart.service';
+import * as designOrderRepository from './orders.design.repository';
+import type { IngredientIssue } from './orders.design.rules';
 import * as repository from './orders.repository';
 import type { OrderHistoryRow, OrderItemRow, OrderRow } from './orders.repository';
 import {
@@ -13,12 +15,23 @@ import {
     toMinor,
     type OrderTotals,
 } from './orders.rules';
-import type { CreateOrderInput, ListOrdersQuery } from './orders.schema';
+import type { CreateDesignOrderInput, CreateOrderInput, DesignQuoteQuery, ListOrdersQuery } from './orders.schema';
 
 const LIST_PREVIEW_ITEMS = 3;
 
+export interface OrderItemIngredientView {
+    name: string;
+    quantity: string;
+    unit: string;
+}
+
 export interface OrderItemView {
     productId: string | null;
+    itemType: string;
+    /** Thiết kế AI gốc của dòng `CUSTOM`. */
+    designId: string | null;
+    /** Công thức đã chụp lúc đặt, để khách và admin biết bó hoa gồm gì (chỉ dòng `CUSTOM`). */
+    ingredients: OrderItemIngredientView[] | null;
     name: string;
     quantity: number;
     unitPrice: string;
@@ -68,8 +81,26 @@ export interface CheckoutQuoteView extends OrderTotals {
     maxDeliveryDate: string;
 }
 
+/** Đọc danh sách nguyên liệu từ bản chụp công thức; dữ liệu không đúng cấu trúc thì coi như không có. */
+export function readRecipeIngredients(snapshot: unknown): OrderItemIngredientView[] | null {
+    if (typeof snapshot !== 'object' || snapshot === null || !('items' in snapshot) || !Array.isArray(snapshot.items)) {
+        return null;
+    }
+    const ingredients = snapshot.items.flatMap((item: unknown): OrderItemIngredientView[] => {
+        if (typeof item !== 'object' || item === null) return [];
+        const { name, quantity, unit } = item as Record<string, unknown>;
+        return typeof name === 'string' && typeof quantity === 'string' && typeof unit === 'string'
+            ? [{ name, quantity, unit }]
+            : [];
+    });
+    return ingredients.length > 0 ? ingredients : null;
+}
+
 const toItemView = (row: OrderItemRow): OrderItemView => ({
     productId: row.productId,
+    itemType: row.itemType,
+    designId: row.designId,
+    ingredients: row.itemType === 'CUSTOM' ? readRecipeIngredients(row.recipeSnapshot) : null,
     name: row.name,
     quantity: row.quantity,
     unitPrice: row.unitPrice,
@@ -207,6 +238,111 @@ export async function createOrder(
             });
         case 'ORDER_NUMBER_EXHAUSTED':
             throw new ApiError(503, 'ORDER_NUMBER_UNAVAILABLE', 'Không thể tạo mã đơn hàng, vui lòng thử lại');
+    }
+}
+
+export interface DesignQuoteView extends OrderTotals {
+    designId: string;
+    versionId: string;
+    name: string;
+    price: string;
+    ingredients: OrderItemIngredientView[];
+    /** Nguyên liệu không đủ để làm bó hoa ngay lúc này; có phần tử thì không đặt được. */
+    issues: IngredientIssue[];
+    hasIssues: boolean;
+    freeShippingThreshold: string;
+    minDeliveryDate: string;
+    maxDeliveryDate: string;
+}
+
+const designNotFound = (): ApiError => new ApiError(404, 'DESIGN_NOT_FOUND', 'Không tìm thấy thiết kế');
+
+function throwDesignOrderLookupError(status: string): never {
+    if (status === 'VERSION_NOT_FOUND') throw new ApiError(404, 'VERSION_NOT_FOUND', 'Không tìm thấy phiên bản thiết kế');
+    if (status === 'NOT_SELECTED') {
+        throw new ApiError(409, 'VERSION_NOT_SELECTED', 'Hãy chọn phương án thiết kế trước khi đặt mua');
+    }
+    throw designNotFound();
+}
+
+/** Báo giá đặt mua bó hoa thiết kế: giá là giá khách đã thấy khi chọn phương án, phí ship tính như đơn thường. */
+export async function getDesignQuote(
+    userId: string,
+    query: DesignQuoteQuery,
+    now: Date = new Date(),
+): Promise<DesignQuoteView> {
+    const result = await designOrderRepository.findDesignQuote(userId, query.designId, query.versionId);
+    if (result.status !== 'OK') throwDesignOrderLookupError(result.status);
+
+    const { data, issues } = result;
+    const range = deliveryDateRange(now);
+
+    return {
+        designId: data.designId,
+        versionId: data.versionId,
+        name: data.recipeName ?? 'Bó hoa thiết kế bằng AI',
+        price: data.price,
+        ingredients: data.lines.map((line) => ({ name: line.name, quantity: line.quantity, unit: line.unit })),
+        issues,
+        hasIssues: issues.length > 0 || data.existingOrder !== null,
+        ...computeTotals(toMinor(data.price)),
+        freeShippingThreshold: `${FREE_SHIPPING_THRESHOLD}.00`,
+        minDeliveryDate: range.min,
+        maxDeliveryDate: range.max,
+    };
+}
+
+export async function createDesignOrder(
+    userId: string,
+    input: CreateDesignOrderInput,
+    now: Date = new Date(),
+): Promise<OrderDetailView> {
+    if (!isDeliveryDateAllowed(input.deliveryDate, now)) {
+        const range = deliveryDateRange(now);
+        throw new ApiError(
+            422,
+            'INVALID_DELIVERY_DATE',
+            'Ngày giao phải từ ngày mai và không quá 30 ngày kể từ hôm nay',
+            { minDeliveryDate: range.min, maxDeliveryDate: range.max },
+        );
+    }
+
+    const address: repository.AddressSource =
+        input.addressId !== undefined
+            ? { kind: 'saved', addressId: input.addressId }
+            : { kind: 'new', value: input.address!, save: input.saveAddress };
+
+    const result = await designOrderRepository.createDesignOrder({
+        userId,
+        designId: input.designId,
+        versionId: input.versionId,
+        address,
+        deliveryDate: input.deliveryDate,
+        deliveryNote: input.deliveryNote ?? null,
+        now,
+    });
+
+    switch (result.status) {
+        case 'OK':
+            return getOrder(userId, result.orderId);
+        case 'ADDRESS_NOT_FOUND':
+            throw new ApiError(404, 'ADDRESS_NOT_FOUND', 'Không tìm thấy địa chỉ');
+        case 'ALREADY_ORDERED':
+            throw new ApiError(409, 'DESIGN_ALREADY_ORDERED', 'Bạn đã đặt mua phương án này rồi', {
+                orderId: result.orderId,
+                orderNumber: result.orderNumber,
+            });
+        case 'INGREDIENT_ISSUES':
+            throw new ApiError(
+                409,
+                'INSUFFICIENT_INGREDIENTS',
+                'Một số nguyên liệu của bó hoa này không còn đủ để làm. Hãy tạo lại thiết kế để có phương án mới',
+                { issues: result.issues },
+            );
+        case 'ORDER_NUMBER_EXHAUSTED':
+            throw new ApiError(503, 'ORDER_NUMBER_UNAVAILABLE', 'Không thể tạo mã đơn hàng, vui lòng thử lại');
+        default:
+            throwDesignOrderLookupError(result.status);
     }
 }
 
