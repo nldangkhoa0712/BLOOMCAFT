@@ -14,6 +14,7 @@ import { adminUserRoutes } from './modules/admin-users/admin-users.routes';
 import { bannerAdminRoutes, bannerPublicRoutes } from './modules/banner/banner.routes';
 import { cartRoutes } from './modules/cart/cart.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
+import { designRoutes } from './modules/designs/designs.routes';
 import { identityRoutes } from './modules/identity/identity.routes';
 import { orderRoutes } from './modules/orders/orders.routes';
 
@@ -41,6 +42,7 @@ app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/addresses', addressRoutes);
 app.use('/api/v1/orders', orderRoutes);
+app.use('/api/v1/designs', designRoutes);
 app.use('/api/v1/banners', bannerPublicRoutes);
 app.use('/api/v1/admin/banners', bannerAdminRoutes);
 app.use('/api/v1/admin/orders', adminOrderRoutes);

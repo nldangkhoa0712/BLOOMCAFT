@@ -330,6 +330,29 @@ Quy tắc:
 - Lỗi khác: `409 RECIPE_CODE_EXISTS` (trùng mã), `409 RECIPE_IN_USE` (xóa công thức còn gắn sản phẩm, kèm `details.productCount`), `404 RECIPE_NOT_FOUND`.
 - Công thức hiện chưa tự trừ tồn nguyên liệu khi có đơn (xem `CS-09` trong `docs/COMING_SOON.md`).
 
+## AI Designer API (`/designs`)
+
+Cần đăng nhập (mọi role). Mỗi người chỉ thấy thiết kế của mình; thiết kế của người khác trả `404 DESIGN_NOT_FOUND`. Không có migration: dùng các bảng `ai_designer.*` và `inventory.bouquet_recipes` sẵn có.
+
+| Phương thức | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| `POST` | `/designs` | Tạo thiết kế và sinh tối đa 3 phương án (đồng bộ). Body: `prompt` (10-1000 ký tự), `occasion`, `recipientType`, `budget` (VND), `colors` (tối đa 6), `style` |
+| `GET` | `/designs?page=&limit=` | Lịch sử thiết kế của tôi, mới nhất trước (mặc định 10 dòng) |
+| `GET` | `/designs/:designId` | Chi tiết cùng mọi phiên bản, nguyên liệu, định lượng, giá dự kiến và cảnh báo |
+| `POST` | `/designs/:designId/regenerate` | Sinh thêm phiên bản mới (giữ phiên bản cũ, số phiên bản tăng tiếp) |
+| `POST` | `/designs/:designId/versions/:versionId/select` | Chọn một phiên bản |
+
+Quy trình mỗi lượt: **PARSE** (prompt thành JSON có cấu trúc, bỏ qua khi tạo lại vì đã lưu ở `parsed_requirements`) → BE chọn tối đa 60 nguyên liệu ứng viên (còn dùng, còn tồn khả dụng, ưu tiên màu khách chọn) → **OPTIMIZE** (AI đề xuất `ingredientId` và số lượng) → BE kiểm tra từng phương án → lưu phương án hợp lệ.
+
+- **AI không quyết định giá.** BE kiểm tra bằng Zod và quy tắc: `ingredientId` phải thuộc danh sách ứng viên; không trùng dòng; có ít nhất một hoa; tối đa 30 dòng; hoa và phụ kiện là số nguyên, vật liệu gói tối đa 3 chữ số thập phân (≤ 999); không vượt tồn khả dụng (`on_hand - reserved`); giá dự kiến không vượt ngân sách, không dung sai. Phương án sai bị loại, không lưu gì.
+- **Giá:** nguyên liệu = tổng (số lượng × `unit_cost`); công cố định 50.000đ; giá dự kiến = (nguyên liệu + công) × 1,3 làm tròn lên bội số 1.000đ (hằng số trong `designs.rules.ts`).
+- **Lưu:** mỗi phiên bản hợp lệ có đúng một công thức `AI_CUSTOM` riêng (mã `AI-YYMMDD-XXXXXX`, chỉ đọc), lưu cùng phiên bản trong một transaction. Thiết kế chuyển `DRAFT` → `GENERATED`.
+- **Chọn phiên bản:** kiểm tra lại tồn khả dụng; phiên bản đó thành `SELECTED`, các phiên bản còn lại `REJECTED`, thiết kế `CONFIRMED`. Chưa giữ chỗ tồn kho, chưa thêm vào giỏ hay tạo đơn (xem `CS-07`). Thiết kế `CONFIRMED` không tạo lại hoặc chọn lại được (`409 DESIGN_CONFIRMED`).
+- **Giới hạn:** 10 lượt tạo hoặc tạo lại mỗi người mỗi giờ (`DESIGN_GENERATION_LIMIT_PER_HOUR`), `429 DESIGN_RATE_LIMITED`.
+- **Mã lỗi:** `503 AI_NOT_CONFIGURED` (thiếu `OPENAI_API_KEY`), `504 AI_TIMEOUT`, `502 AI_UNAVAILABLE`, `502 AI_INVALID_RESPONSE` (JSON sai, đã thử lại 1 lần), `422 NO_VALID_PROPOSAL` (kèm `details.rejected` theo lý do), `422 NOT_ENOUGH_INGREDIENTS` (kho chưa có hoa), `422 BUDGET_TOO_LOW` (ngân sách dưới 65.000đ, `details.minBudget`, không tạo thiết kế và không gọi AI), `409 INSUFFICIENT_STOCK` khi chọn. Khi lỗi xảy ra sau khi thiết kế được tạo, `details.designId` cho phép FE mở lại hoặc tạo lại.
+- **Nhật ký** `ai_generation_logs`: chỉ lưu thao tác, model, thời gian, số lượng và lý do loại; không lưu nguyên văn prompt hay phản hồi của AI. Prompt của khách được đưa vào AI như dữ liệu không tin cậy.
+- Gọi OpenAI Chat Completions bằng `fetch` (không thêm thư viện) qua interface `AiProvider`; test thay bằng bản giả.
+
 ## Migration
 
 Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `src/db/drizzle/0001_add_banners.sql` (bảng `catalog.banners`, index `ix_banners_active_sort`).
@@ -360,6 +383,12 @@ Giai đoạn 2 của tuần 4 không thêm migration. Migration mới nhất: `s
 | `CLOUDINARY_CLOUD_NAME` | Chỉ khi upload ảnh | - |
 | `CLOUDINARY_API_KEY` | Chỉ khi upload ảnh | - |
 | `CLOUDINARY_API_SECRET` | Chỉ khi upload ảnh | - |
+| `OPENAI_API_KEY` | Chỉ khi dùng AI Designer | - |
+| `OPENAI_MODEL` | Không | `gpt-4o-mini` |
+| `AI_TIMEOUT_MS` | Không | `45000` |
+| `DESIGN_GENERATION_LIMIT_PER_HOUR` | Không | `10` |
+
+Thiếu `OPENAI_API_KEY` thì `/designs` tạo và tạo lại trả `503 AI_NOT_CONFIGURED`; xem lịch sử và các route khác vẫn hoạt động. Đặt khoá trong `BE/.env`, không commit.
 
 Ba biến `CLOUDINARY_*` dùng chung cho ảnh sản phẩm và ảnh banner. Thiếu một trong ba thì các route upload/xóa ảnh trả `503 IMAGE_STORAGE_NOT_CONFIGURED`; các route còn lại vẫn hoạt động.
 

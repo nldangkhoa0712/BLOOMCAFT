@@ -27,6 +27,13 @@ const envSchema = z.object({
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+    /** Khoá OpenAI API cho AI Designer. Không có khoá thì API thiết kế trả `503 AI_NOT_CONFIGURED`, phần còn lại vẫn chạy. */
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),
+    /** Tổng thời gian tối đa cho các lần gọi AI của một lượt tạo hoặc tạo lại thiết kế. */
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(45_000),
+    /** Số lượt tạo hoặc tạo lại thiết kế tối đa mỗi người mỗi giờ. */
+    DESIGN_GENERATION_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
