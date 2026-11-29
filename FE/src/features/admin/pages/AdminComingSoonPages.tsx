@@ -58,36 +58,6 @@ function ComingSoon({ description, note, title }: ComingSoonProps) {
   )
 }
 
-export function AdminFloristsPage() {
-  return (
-    <ComingSoon
-      description="Phân công florist phụ trách từng bó hoa của đơn hàng và theo dõi người đang nhận việc."
-      note="Cần có hành trình hoa cho từng đơn trước. Dữ liệu phân công đã có sẵn trong cơ sở dữ liệu nhưng chưa có giao diện."
-      title="Phân công florist"
-    />
-  )
-}
-
-export function AdminJourneysPage() {
-  return (
-    <ComingSoon
-      description="Theo dõi hành trình làm hoa của từng sản phẩm trong đơn qua các bước chuẩn bị, cắm hoa, kiểm tra, sẵn sàng và bàn giao."
-      note="Sẽ làm sau khi hoàn tất luồng đặt hàng và quản trị đơn. Cần thêm tải ảnh cho từng bước."
-      title="Hành trình hoa"
-    />
-  )
-}
-
-export function AdminQualityPage() {
-  return (
-    <ComingSoon
-      description="Kiểm tra chất lượng bó hoa trước khi giao: duyệt hoặc từ chối kèm ghi chú và yêu cầu làm lại."
-      note="Phụ thuộc hành trình hoa. Khi từ chối bắt buộc có ghi chú."
-      title="Kiểm tra chất lượng"
-    />
-  )
-}
-
 export function AdminAiDesignerPage() {
   return (
     <ComingSoon

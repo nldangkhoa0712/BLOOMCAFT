@@ -2,12 +2,12 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 
 import { AdminBannersPage } from '@/features/admin/pages/AdminBannersPage'
 import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
-import {
-  AdminAiDesignerPage,
-  AdminFloristsPage,
-  AdminJourneysPage,
-  AdminQualityPage,
-} from '@/features/admin/pages/AdminComingSoonPages'
+import { AdminAiDesignerPage } from '@/features/admin/pages/AdminComingSoonPages'
+import { AdminFloristsPage } from '@/features/fulfillment/pages/AdminFloristsPage'
+import { AdminJourneyDetailPage } from '@/features/fulfillment/pages/AdminJourneyDetailPage'
+import { AdminJourneysPage } from '@/features/fulfillment/pages/AdminJourneysPage'
+import { AdminQualityPage } from '@/features/fulfillment/pages/AdminQualityPage'
+import { FloristJourneyPage, FloristTasksPage } from '@/features/fulfillment/pages/FloristPages'
 import { AdminIngredientDetailPage } from '@/features/admin/pages/AdminIngredientDetailPage'
 import { AdminIngredientsPage } from '@/features/admin/pages/AdminIngredientsPage'
 import { AdminOrderDetailPage } from '@/features/admin/pages/AdminOrderDetailPage'
@@ -81,6 +81,7 @@ export const router = createBrowserRouter([
           { path: 'recipes/:recipeId', element: <AdminRecipeFormPage /> },
           { path: 'florists', element: <AdminFloristsPage /> },
           { path: 'journeys', element: <AdminJourneysPage /> },
+          { path: 'journeys/:journeyId', element: <AdminJourneyDetailPage /> },
           { path: 'quality', element: <AdminQualityPage /> },
           { path: 'ai-designer', element: <AdminAiDesignerPage /> },
           { path: 'users', element: <AdminUsersPage /> },
@@ -96,6 +97,13 @@ export const router = createBrowserRouter([
     path: '/',
     element: <AppLayout />,
     children: [
+      {
+        element: <ProtectedRoute allowedRoles={['FLORIST']} />,
+        children: [
+          { path: 'florist', element: <FloristTasksPage /> },
+          { path: 'florist/journeys/:journeyId', element: <FloristJourneyPage /> },
+        ],
+      },
       {
         index: true,
         element: <HomePage />,

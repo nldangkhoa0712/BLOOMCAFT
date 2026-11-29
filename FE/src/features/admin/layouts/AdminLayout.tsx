@@ -34,18 +34,16 @@ const adminNavItems: AdminNavItem[] = [
   { icon: Warehouse, label: 'Tồn kho', to: '/admin/inventory' },
   { icon: Flower2, label: 'Nguyên liệu', to: '/admin/ingredients' },
   { icon: ScrollText, label: 'Công thức', to: '/admin/recipes' },
+  { icon: Route, label: 'Hành trình hoa', to: '/admin/journeys' },
+  { icon: ShieldCheck, label: 'Kiểm tra chất lượng', to: '/admin/quality' },
+  { icon: UserCheck, label: 'Phân công florist', to: '/admin/florists' },
   { icon: Tags, label: 'Danh mục', to: '/admin/categories' },
   { icon: Users, label: 'Người dùng', to: '/admin/users' },
   { icon: GalleryHorizontal, label: 'Banner', to: '/admin/banners' },
 ]
 
 /** Chức năng chưa làm: vẫn có mục và trang giữ chỗ có nhãn rõ để người dùng biết đây là kế hoạch, không phải lỗi. */
-const comingSoonNavItems: AdminNavItem[] = [
-  { icon: UserCheck, label: 'Phân công florist', to: '/admin/florists' },
-  { icon: Route, label: 'Hành trình hoa', to: '/admin/journeys' },
-  { icon: ShieldCheck, label: 'Kiểm tra chất lượng', to: '/admin/quality' },
-  { icon: Sparkles, label: 'AI Designer', to: '/admin/ai-designer' },
-]
+const comingSoonNavItems: AdminNavItem[] = [{ icon: Sparkles, label: 'AI Designer', to: '/admin/ai-designer' }]
 
 const linkClass =
   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main'
