@@ -9,6 +9,7 @@ import { adminCatalogRoutes } from './modules/admin-catalog/admin-catalog.routes
 import { adminIngredientRoutes } from './modules/admin-ingredients/admin-ingredients.routes';
 import { adminOrderRoutes } from './modules/admin-orders/admin-orders.routes';
 import { adminStockRoutes } from './modules/admin-stock/admin-stock.routes';
+import { adminUserRoutes } from './modules/admin-users/admin-users.routes';
 import { bannerAdminRoutes, bannerPublicRoutes } from './modules/banner/banner.routes';
 import { cartRoutes } from './modules/cart/cart.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
@@ -42,6 +43,7 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/banners', bannerPublicRoutes);
 app.use('/api/v1/admin/banners', bannerAdminRoutes);
 app.use('/api/v1/admin/orders', adminOrderRoutes);
+app.use('/api/v1/admin/users', adminUserRoutes);
 app.use('/api/v1/admin/inventory/products', adminStockRoutes);
 app.use('/api/v1/admin/inventory/ingredients', adminIngredientRoutes);
 app.use('/api/v1/admin', adminCatalogRoutes);

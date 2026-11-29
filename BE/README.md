@@ -259,6 +259,24 @@ Quy tắc:
 - **Sang `COMPLETED`:** đơn COD đang `UNPAID` tự chuyển `PAID`.
 - Mỗi lần đổi ghi `order_status_histories` kèm `changed_by` là admin thực hiện và `reason`.
 
+### Quản trị người dùng (`/admin/users`)
+
+Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`).
+
+| Method | Path | Query | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/admin/users` | `page`, `limit` (mặc định 20, tối đa 100), `search` (email, tên hoặc số điện thoại), `status` (`ACTIVE`, `INACTIVE`, `BLOCKED`) | Danh sách người dùng, mới tạo trước, kèm `roles` và `orderCount` |
+| `GET` | `/admin/users/:userId` | - | Chi tiết: thông tin, vai trò, số đơn, toàn bộ địa chỉ, `isSelf` và `actions: { canLock, canUnlock }` |
+| `POST` | `/admin/users/:userId/lock` | - | Khóa tài khoản |
+| `POST` | `/admin/users/:userId/unlock` | - | Mở khóa tài khoản |
+
+Quy tắc:
+
+- **Khóa:** đặt `status = BLOCKED` và thu hồi mọi refresh token chưa thu hồi của người đó trong cùng một transaction (dòng người dùng được khóa `FOR UPDATE`). Người dùng không làm mới được phiên nữa, đăng nhập bị từ chối, và access token còn hạn cũng bị từ chối ở các route cần đăng nhập (`403 ACCOUNT_NOT_ACTIVE`) vì tài khoản không còn `ACTIVE`.
+- **Mở khóa:** chỉ với tài khoản đang `BLOCKED`, đưa về `ACTIVE`; người dùng phải đăng nhập lại.
+- **Admin không tự khóa mình:** `422 CANNOT_LOCK_SELF`. Khóa tài khoản đã bị khóa trả `422 USER_ALREADY_BLOCKED`; mở khóa tài khoản không bị khóa trả `422 USER_NOT_BLOCKED`; không tìm thấy trả `404 USER_NOT_FOUND`.
+- Response chỉ gồm các trường an toàn (không có mật khẩu hay token). Việc sửa vai trò chưa có API (xem `CS-03` trong `docs/COMING_SOON.md`).
+
 ### Quản trị tồn kho
 
 Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`). Mọi thao tác ghi chạy trong một transaction: khóa dòng tồn (`FOR UPDATE`), cập nhật số lượng và ghi sổ `inventory_transactions` kèm `created_by` là admin thực hiện. Không có seed: dòng tồn được tạo ở lần nhập kho đầu tiên, và sản phẩm chưa có dòng tồn được coi là hết hàng.
