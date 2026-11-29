@@ -4,9 +4,10 @@ import { useAppSelector } from '@/app/store/hooks'
 import { addressKeys } from '@/features/addresses/hooks/addressKeys'
 import { cartKeys } from '@/features/cart/hooks/cartKeys'
 import { catalogKeys } from '@/features/catalog/hooks/catalogKeys'
+import { designKeys } from '@/features/designer/hooks/designKeys'
 import { orderService } from '@/features/orders/api/orderService'
 import { orderKeys } from '@/features/orders/hooks/orderKeys'
-import type { CreateOrderPayload } from '@/features/orders/types/order'
+import type { CreateDesignOrderPayload, CreateOrderPayload } from '@/features/orders/types/order'
 
 function useAuthenticated(): boolean {
   return useAppSelector((state) => state.auth.status === 'authenticated')
@@ -24,6 +25,40 @@ export function useCheckoutQuoteQuery() {
   })
 
   return { ...query, data: authenticated ? query.data : undefined }
+}
+
+/** Luôn lấy mới: tồn nguyên liệu và việc đã đặt mua hay chưa có thể đổi từ lúc chọn phương án. */
+export function useDesignQuoteQuery(designId: string, versionId: string) {
+  const authenticated = useAuthenticated()
+  const query = useQuery({
+    enabled: authenticated,
+    queryFn: () => orderService.getDesignQuote(designId, versionId),
+    queryKey: orderKeys.designQuote(designId, versionId),
+    refetchOnMount: 'always',
+    staleTime: 0,
+  })
+
+  return { ...query, data: authenticated ? query.data : undefined }
+}
+
+export function useCreateDesignOrderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: CreateDesignOrderPayload) => orderService.createFromDesign(payload),
+    onError: (_error, payload) => {
+      // Thiếu nguyên liệu hoặc đã đặt rồi: tải lại báo giá và thiết kế để số liệu đúng. Giỏ hàng không liên quan.
+      void queryClient.invalidateQueries({ queryKey: orderKeys.designQuote(payload.designId, payload.versionId) })
+      void queryClient.invalidateQueries({ queryKey: designKeys.detail(payload.designId) })
+    },
+    onSuccess: (order, payload) => {
+      queryClient.setQueryData(orderKeys.detail(order.id), order)
+      void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: designKeys.detail(payload.designId) })
+      void queryClient.invalidateQueries({ queryKey: designKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: addressKeys.all })
+    },
+  })
 }
 
 export function useOrdersQuery(page: number) {

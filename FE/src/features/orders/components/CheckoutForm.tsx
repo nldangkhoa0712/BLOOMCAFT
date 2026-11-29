@@ -9,7 +9,7 @@ import type { Address } from '@/features/addresses/types/address'
 import { formatAddressLine } from '@/features/addresses/utils/formatAddress'
 import { ProductImagePlaceholder } from '@/features/catalog/components/ProductCard'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
-import { parseStockIssues } from '@/features/orders/api/orderService'
+import { parseIngredientIssues, parseStockIssues } from '@/features/orders/api/orderService'
 import {
   type CheckoutFormValues,
   NEW_ADDRESS_VALUE,
@@ -17,7 +17,8 @@ import {
   defaultCheckoutValues,
   toCreateOrderPayload,
 } from '@/features/orders/schemas/checkoutSchema'
-import type { CheckoutQuote, CreateOrderPayload, StockIssue } from '@/features/orders/types/order'
+import type { CheckoutQuote, CreateOrderPayload, IngredientIssue, StockIssue } from '@/features/orders/types/order'
+import { ingredientIssueText } from '@/features/orders/utils/ingredientIssue'
 import { amountToFreeShipping, paymentMethodLabels } from '@/features/orders/utils/orderStatus'
 import { normalizeApiError } from '@/shared/api/errors'
 import { FormProvider, useForm, zodResolver } from '@/shared/forms/schema'
@@ -35,6 +36,8 @@ const inputStyle = {
 
 interface CheckoutFormProps {
   addresses: Address[]
+  /** Lời giải thích khi không đặt được. Mặc định nói về giỏ hàng; trang đặt mua thiết kế AI truyền nội dung riêng. */
+  blockedNotice?: ReactNode
   /** Ném lỗi nếu đặt hàng thất bại; form tự hiển thị lỗi. */
   onSubmit: (payload: CreateOrderPayload) => Promise<void>
   quote: CheckoutQuote
@@ -88,9 +91,10 @@ function stockIssueText(issue: StockIssue): string {
   }
 }
 
-export function CheckoutForm({ addresses, onSubmit, quote }: CheckoutFormProps) {
+export function CheckoutForm({ addresses, blockedNotice, onSubmit, quote }: CheckoutFormProps) {
   const [formError, setFormError] = useState<string | null>(null)
   const [stockIssues, setStockIssues] = useState<StockIssue[]>([])
+  const [ingredientIssues, setIngredientIssues] = useState<IngredientIssue[]>([])
 
   const schema = useMemo(
     () => createCheckoutSchema({ max: quote.maxDeliveryDate, min: quote.minDeliveryDate }),
@@ -125,11 +129,18 @@ export function CheckoutForm({ addresses, onSubmit, quote }: CheckoutFormProps) 
   const submit = async (values: CheckoutFormValues) => {
     setFormError(null)
     setStockIssues([])
+    setIngredientIssues([])
 
     try {
       await onSubmit(toCreateOrderPayload(values))
     } catch (error) {
       const apiError = normalizeApiError(error)
+
+      if (apiError.code === 'INSUFFICIENT_INGREDIENTS') {
+        setIngredientIssues(parseIngredientIssues(apiError.details))
+        setFormError(apiError.message)
+        return
+      }
 
       if (apiError.code === 'INSUFFICIENT_STOCK') {
         setStockIssues(parseStockIssues(apiError.details))
@@ -165,6 +176,13 @@ export function CheckoutForm({ addresses, onSubmit, quote }: CheckoutFormProps) 
                   <Box as="ul" color="text.body" fontSize="sm" m="0" pl="5">
                     {stockIssues.map((issue) => (
                       <li key={issue.productId}>{stockIssueText(issue)}</li>
+                    ))}
+                  </Box>
+                ) : null}
+                {ingredientIssues.length > 0 ? (
+                  <Box as="ul" color="text.body" fontSize="sm" m="0" pl="5">
+                    {ingredientIssues.map((issue) => (
+                      <li key={issue.ingredientId}>{ingredientIssueText(issue)}</li>
                     ))}
                   </Box>
                 ) : null}
@@ -400,10 +418,14 @@ export function CheckoutForm({ addresses, onSubmit, quote }: CheckoutFormProps) 
 
             {blocked ? (
               <Text color="text.heading" fontSize="sm" fontWeight="medium" mt="4" role="alert">
-                Giỏ hàng có sản phẩm cần điều chỉnh trước khi đặt hàng.{' '}
-                <Link className="text-primary-main underline" to="/cart">
-                  Quay lại giỏ hàng
-                </Link>
+                {blockedNotice ?? (
+                  <>
+                    Giỏ hàng có sản phẩm cần điều chỉnh trước khi đặt hàng.{' '}
+                    <Link className="text-primary-main underline" to="/cart">
+                      Quay lại giỏ hàng
+                    </Link>
+                  </>
+                )}
               </Text>
             ) : null}
 

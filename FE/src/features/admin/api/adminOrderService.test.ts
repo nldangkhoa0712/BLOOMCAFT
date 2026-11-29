@@ -40,7 +40,10 @@ const detail = {
   id: orderId,
   items: [
     {
+      designId: null,
       image: null,
+      ingredients: null,
+      itemType: 'STANDARD',
       lineTotal: '350000.00',
       name: 'Bó hồng pastel',
       productId: '0e1c6d1e-7b7f-4a3c-9f55-2b5cf3a1f001',

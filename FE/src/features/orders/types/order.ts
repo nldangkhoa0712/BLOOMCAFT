@@ -6,8 +6,20 @@ export type OrderStatus = 'CANCELLED' | 'COMPLETED' | 'CONFIRMED' | 'PENDING' | 
 export type PaymentStatus = 'FAILED' | 'PAID' | 'REFUNDED' | 'UNPAID'
 export type PaymentMethod = 'COD' | 'MOMO' | 'VNPAY'
 
+export interface OrderItemIngredient {
+  name: string
+  quantity: string
+  unit: string
+}
+
 export interface OrderItem {
+  /** Thiết kế AI gốc của dòng `CUSTOM`, để quay lại xem phương án. */
+  designId: string | null
   image: { altText: string | null; secureUrl: string } | null
+  /** Nguyên liệu của bó hoa thiết kế bằng AI (chỉ dòng `CUSTOM`). */
+  ingredients: OrderItemIngredient[] | null
+  /** `CUSTOM` là bó hoa thiết kế bằng AI, `STANDARD` là sản phẩm có sẵn. */
+  itemType: 'CUSTOM' | 'STANDARD'
   lineTotal: string
   name: string
   productId: string | null
@@ -89,6 +101,40 @@ export interface CreateOrderPayload {
   deliveryDate: string
   deliveryNote?: string
   saveAddress: boolean
+}
+
+/** Nguyên liệu của bó hoa không đủ để làm lúc này, nằm trong `details.issues` của lỗi `INSUFFICIENT_INGREDIENTS`. */
+export interface IngredientIssue {
+  availableQuantity: string
+  ingredientId: string
+  name: string
+  requiredQuantity: string
+  status: 'INSUFFICIENT' | 'UNAVAILABLE'
+  unit: string
+}
+
+/** Báo giá đặt mua bó hoa thiết kế bằng AI. Giá là giá khách đã thấy khi chọn phương án. */
+export interface DesignQuote {
+  designId: string
+  discountAmount: string
+  freeShippingThreshold: string
+  /** `true` khi thiếu nguyên liệu hoặc phương án này đã được đặt mua: chặn đặt hàng. */
+  hasIssues: boolean
+  ingredients: OrderItemIngredient[]
+  issues: IngredientIssue[]
+  maxDeliveryDate: string
+  minDeliveryDate: string
+  name: string
+  price: string
+  shippingFee: string
+  subtotal: string
+  totalAmount: string
+  versionId: string
+}
+
+export interface CreateDesignOrderPayload extends CreateOrderPayload {
+  designId: string
+  versionId: string
 }
 
 /** Dòng giỏ hàng không đặt được, nằm trong `details.items` của lỗi `INSUFFICIENT_STOCK`. */

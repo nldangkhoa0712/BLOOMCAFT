@@ -29,6 +29,7 @@ import { DesignHistoryPage } from '@/features/designer/pages/DesignHistoryPage'
 import { ProductListPage } from '@/features/catalog/pages/ProductListPage'
 import { NotFoundPage } from '@/features/errors/pages/NotFoundPage'
 import { CheckoutPage } from '@/features/orders/pages/CheckoutPage'
+import { DesignCheckoutPage } from '@/features/orders/pages/DesignCheckoutPage'
 import { OrderDetailPage } from '@/features/orders/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/orders/pages/OrdersPage'
 import { HomePage } from '@/features/home/pages/HomePage'
@@ -133,6 +134,10 @@ export const router = createBrowserRouter([
           {
             path: 'designer/:designId',
             element: <DesignDetailPage />,
+          },
+          {
+            path: 'designer/:designId/order/:versionId',
+            element: <DesignCheckoutPage />,
           },
           {
             path: 'cart',

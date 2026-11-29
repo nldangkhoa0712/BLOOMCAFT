@@ -4,7 +4,10 @@ import { z } from 'zod'
 import { cartSchema } from '@/features/cart/api/cartService'
 import type {
   CheckoutQuote,
+  CreateDesignOrderPayload,
   CreateOrderPayload,
+  DesignQuote,
+  IngredientIssue,
   OrderDetail,
   OrderListResult,
   StockIssue,
@@ -17,8 +20,13 @@ export const orderStatusSchema = z.enum(['CANCELLED', 'COMPLETED', 'CONFIRMED', 
 export const paymentStatusSchema = z.enum(['FAILED', 'PAID', 'REFUNDED', 'UNPAID'])
 export const paymentMethodSchema = z.enum(['COD', 'MOMO', 'VNPAY'])
 
+const ingredientSchema = z.object({ name: z.string(), quantity: z.string(), unit: z.string() })
+
 export const orderItemSchema = z.object({
+  designId: z.string().uuid().nullable().default(null),
   image: z.object({ altText: z.string().nullable(), secureUrl: z.string().url() }).nullable(),
+  ingredients: z.array(ingredientSchema).nullable().default(null),
+  itemType: z.enum(['CUSTOM', 'STANDARD']).default('STANDARD'),
   lineTotal: z.string(),
   name: z.string(),
   productId: z.string().uuid().nullable(),
@@ -85,6 +93,32 @@ const checkoutQuoteSchema = z.object({
   totalAmount: z.string(),
 })
 
+const designQuoteSchema = z.object({
+  designId: z.string().uuid(),
+  discountAmount: z.string(),
+  freeShippingThreshold: z.string(),
+  hasIssues: z.boolean(),
+  ingredients: z.array(ingredientSchema),
+  issues: z.array(
+    z.object({
+      availableQuantity: z.string(),
+      ingredientId: z.string().uuid(),
+      name: z.string(),
+      requiredQuantity: z.string(),
+      status: z.enum(['INSUFFICIENT', 'UNAVAILABLE']),
+      unit: z.string(),
+    }),
+  ),
+  maxDeliveryDate: z.string(),
+  minDeliveryDate: z.string(),
+  name: z.string(),
+  price: z.string(),
+  shippingFee: z.string(),
+  subtotal: z.string(),
+  totalAmount: z.string(),
+  versionId: z.string().uuid(),
+})
+
 export const paginationMetaSchema = z.object({
   hasNextPage: z.boolean(),
   hasPreviousPage: z.boolean(),
@@ -107,9 +141,16 @@ const stockIssuesDetailsSchema = z.object({ items: z.array(stockIssueSchema) })
 
 const orderDetailResponseSchema = apiSuccessSchema(orderDetailSchema)
 const checkoutQuoteResponseSchema = apiSuccessSchema(checkoutQuoteSchema)
+const designQuoteResponseSchema = apiSuccessSchema(designQuoteSchema)
 const orderListResponseSchema = apiSuccessSchema(z.array(orderSummarySchema)).extend({ meta: paginationMetaSchema })
 
 const ordersPath = '/api/v1/orders'
+
+/** Lấy danh sách nguyên liệu thiếu từ `details` của lỗi 409 `INSUFFICIENT_INGREDIENTS`; sai cấu trúc thì trả mảng rỗng. */
+export function parseIngredientIssues(details: unknown): IngredientIssue[] {
+  const parsed = z.object({ issues: designQuoteSchema.shape.issues }).safeParse(details)
+  return parsed.success ? parsed.data.issues : []
+}
 
 /** Lấy danh sách dòng thiếu hàng từ `details` của lỗi 409 `INSUFFICIENT_STOCK`; không đúng cấu trúc thì trả mảng rỗng. */
 export function parseStockIssues(details: unknown): StockIssue[] {
@@ -137,6 +178,15 @@ export function createOrderService(client: AxiosInstance) {
 
     create: (payload: CreateOrderPayload) =>
       run(() => client.post(ordersPath, { ...payload, paymentMethod: 'COD' }), parseDetail),
+
+    createFromDesign: (payload: CreateDesignOrderPayload) =>
+      run(() => client.post(`${ordersPath}/from-design`, { ...payload, paymentMethod: 'COD' }), parseDetail),
+
+    getDesignQuote: (designId: string, versionId: string) =>
+      run(
+        () => client.get(`${ordersPath}/design-quote`, { params: { designId, versionId } }),
+        (data): DesignQuote => designQuoteResponseSchema.parse(data).data,
+      ),
 
     get: (orderId: string) => run(() => client.get(`${ordersPath}/${encodeURIComponent(orderId)}`), parseDetail),
 

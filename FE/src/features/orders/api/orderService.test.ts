@@ -7,7 +7,10 @@ const orderId = 'b75659a2-2a83-47a5-93ad-37ebfd2224cf'
 const productId = '0e1c6d1e-7b7f-4a3c-9f55-2b5cf3a1f001'
 
 const item = {
+  designId: null,
   image: null,
+  ingredients: null,
+  itemType: 'STANDARD',
   lineTotal: '350000.00',
   name: 'Bó hồng pastel',
   productId,
@@ -112,6 +115,72 @@ describe('orderService', () => {
     expect(body).toEqual({ addressId: 'a', deliveryDate: '2026-12-01', paymentMethod: 'COD', saveAddress: false })
     expect(body).not.toHaveProperty('totalAmount')
     expect(body).not.toHaveProperty('shippingFee')
+  })
+
+  it('dòng đơn cũ không có thông tin thiết kế vẫn đọc được với giá trị mặc định', async () => {
+    const service = createOrderService(createClient({ data: detail, success: true }))
+
+    const order = await service.get(orderId)
+
+    expect(order.items[0]).toMatchObject({ designId: null, ingredients: null, itemType: 'STANDARD' })
+  })
+
+  it('đặt mua thiết kế gửi designId, versionId và không gửi giá', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const designId = 'a75659a2-2a83-47a5-93ad-37ebfd2224cf'
+    const versionId = '2e1c6d1e-7b7f-4a3c-9f55-2b5cf3a1f222'
+    const custom = {
+      ...detail,
+      items: [{ ...item, designId, ingredients: [{ name: 'Hồng', quantity: '10.000', unit: 'cành' }], itemType: 'CUSTOM', productId: null }],
+    }
+    const service = createOrderService(createClient({ data: custom, success: true }, requests))
+
+    const order = await service.createFromDesign({
+      addressId: 'a',
+      deliveryDate: '2026-12-01',
+      designId,
+      saveAddress: false,
+      versionId,
+    })
+
+    const body = JSON.parse(String(requests[0]?.data))
+    expect(requests[0]?.url).toBe('/api/v1/orders/from-design')
+    expect(body).toEqual({
+      addressId: 'a',
+      deliveryDate: '2026-12-01',
+      designId,
+      paymentMethod: 'COD',
+      saveAddress: false,
+      versionId,
+    })
+    expect(order.items[0]).toMatchObject({ designId, itemType: 'CUSTOM' })
+  })
+
+  it('lấy báo giá đặt mua thiết kế theo designId và versionId', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const designId = 'a75659a2-2a83-47a5-93ad-37ebfd2224cf'
+    const versionId = '2e1c6d1e-7b7f-4a3c-9f55-2b5cf3a1f222'
+    const designQuote = {
+      designId,
+      discountAmount: '0.00',
+      freeShippingThreshold: '500000.00',
+      hasIssues: false,
+      ingredients: [{ name: 'Hồng', quantity: '10.000', unit: 'cành' }],
+      issues: [],
+      maxDeliveryDate: '2026-12-29',
+      minDeliveryDate: '2026-11-30',
+      name: 'Bó hồng',
+      price: '212000.00',
+      shippingFee: '30000.00',
+      subtotal: '212000.00',
+      totalAmount: '242000.00',
+      versionId,
+    }
+    const service = createOrderService(createClient({ data: designQuote, success: true }, requests))
+
+    await expect(service.getDesignQuote(designId, versionId)).resolves.toEqual(designQuote)
+    expect(requests[0]?.url).toBe('/api/v1/orders/design-quote')
+    expect(requests[0]?.params).toEqual({ designId, versionId })
   })
 
   it('danh sách gửi page, limit và trả meta phân trang', async () => {
