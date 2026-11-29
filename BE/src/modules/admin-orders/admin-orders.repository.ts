@@ -15,6 +15,11 @@ import { normalizePhone } from '../../utils/phone';
 import type { Tx } from '../addresses/addresses.repository';
 import { fromThousandths, toThousandths } from '../admin-ingredients/admin-ingredients.rules';
 import {
+    cancelJourneysForOrder,
+    countUnshippableJourneys,
+    createJourneysForOrder,
+} from '../fulfillment/fulfillment.repository';
+import {
     findItemsOfOrders,
     releaseActiveReservations,
     type OrderItemRow,
@@ -175,7 +180,8 @@ export type ChangeStatusResult =
     | { status: 'OK' }
     | { status: 'ORDER_NOT_FOUND' }
     | { status: 'INVALID_TRANSITION'; currentStatus: string }
-    | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null };
+    | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }
+    | { status: 'JOURNEYS_NOT_READY'; pending: number };
 
 /**
  * Xuất kho nguyên liệu của bó hoa thiết kế bằng AI: giảm `on_hand_qty` và `reserved_qty`, ghi sổ OUT, chuyển
@@ -381,10 +387,19 @@ export async function changeOrderStatus(
         }
 
         if (target === 'SHIPPING') {
+            // Đơn có hành trình hoa thì mọi bó phải đã sẵn sàng (đơn cũ không có hành trình thì không bị chặn).
+            const pending = await countUnshippableJourneys(tx, orderId);
+            if (pending > 0) return { status: 'JOURNEYS_NOT_READY', pending };
+
             const consumed = await consumeReservations(tx, order, adminId);
             if (consumed.status !== 'OK') return consumed;
         }
-        if (target === 'CANCELLED') await releaseActiveReservations(tx, orderId);
+        if (target === 'CANCELLED') {
+            await releaseActiveReservations(tx, orderId);
+            await cancelJourneysForOrder(tx, orderId);
+        }
+        // Xác nhận đơn là lúc bắt đầu làm hoa: tạo hành trình cho từng bó.
+        if (target === 'CONFIRMED') await createJourneysForOrder(tx, orderId);
 
         await tx
             .update(ordersInCommerce)

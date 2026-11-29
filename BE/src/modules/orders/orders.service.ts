@@ -1,6 +1,7 @@
 import type { PaginationMeta } from '../../utils/api-response';
 import { ApiError } from '../../utils/api-error';
 import * as cartRepository from '../cart/cart.repository';
+import { findCustomerJourneys, type CustomerJourneyRow } from '../fulfillment/fulfillment.repository';
 import { buildCartView, type CartView } from '../cart/cart.service';
 import * as designOrderRepository from './orders.design.repository';
 import type { IngredientIssue } from './orders.design.rules';
@@ -72,6 +73,8 @@ export interface OrderDetailView {
     canCancel: boolean;
     items: OrderItemView[];
     history: Array<{ fromStatus: string | null; toStatus: string; reason: string | null; createdAt: string }>;
+    /** Hành trình làm hoa của từng bó (chỉ có sau khi đơn được xác nhận). */
+    journeys: CustomerJourneyRow[];
 }
 
 export interface CheckoutQuoteView extends OrderTotals {
@@ -124,7 +127,12 @@ export function buildOrderSummary(order: OrderRow, items: OrderItemRow[]): Order
     };
 }
 
-export function buildOrderDetail(order: OrderRow, items: OrderItemRow[], history: OrderHistoryRow[]): OrderDetailView {
+export function buildOrderDetail(
+    order: OrderRow,
+    items: OrderItemRow[],
+    history: OrderHistoryRow[],
+    journeys: CustomerJourneyRow[] = [],
+): OrderDetailView {
     return {
         id: order.id,
         orderNumber: order.orderNumber,
@@ -144,6 +152,7 @@ export function buildOrderDetail(order: OrderRow, items: OrderItemRow[], history
         canCancel: canCustomerCancel(order.status),
         items: items.map(toItemView),
         history: history.map((entry) => ({ ...entry })),
+        journeys,
     };
 }
 
@@ -166,7 +175,8 @@ export async function getCheckoutQuote(userId: string, now: Date = new Date()): 
 export async function getOrder(userId: string, orderId: string): Promise<OrderDetailView> {
     const detail = await repository.findOrderDetail(userId, orderId);
     if (!detail) throw orderNotFound();
-    return buildOrderDetail(detail.order, detail.items, detail.history);
+    const journeys = await findCustomerJourneys(orderId);
+    return buildOrderDetail(detail.order, detail.items, detail.history, journeys);
 }
 
 export async function listOrders(

@@ -368,6 +368,19 @@ Quy trình mỗi lượt: **PARSE** (prompt thành JSON có cấu trúc, bỏ qu
 - **Nhật ký** `ai_generation_logs`: chỉ lưu thao tác, model, thời gian, số lượng và lý do loại; không lưu nguyên văn prompt hay phản hồi của AI. Prompt của khách được đưa vào AI như dữ liệu không tin cậy.
 - Gọi OpenAI Chat Completions bằng `fetch` (không thêm thư viện) qua interface `AiProvider`; test thay bằng bản giả.
 
+## Hành trình hoa, phân công florist và QC (`/admin/journeys`, `/florist/journeys`)
+
+Mỗi đơn vị của mỗi dòng đơn có một hành trình với 5 bước tuần tự: `PREPARING`, `ARRANGING`, `QC`, `READY`, `HANDOVER`. Hành trình được tạo khi admin chuyển đơn sang `CONFIRMED`. Không cần migration (dùng bảng `fulfillment.*` sẵn có).
+
+- **Admin** (`/api/v1/admin/journeys`, role ADMIN): `GET /` (lọc `status`, `assigned`, `open`, `floristId`, `search` theo mã đơn, phân trang), `GET /florists` (florist kèm số việc đang làm), `GET /:id`, `POST /:id/assign`, `POST /:id/unassign`, `POST /:id/qc`, `POST /:id/steps/:step/start|complete`, `POST /:id/steps/:step/photos`.
+- **Florist** (`/api/v1/florist/journeys`, role FLORIST): `GET /` (chỉ việc của mình), `GET /:id`, `POST /:id/steps/:step/start|complete`, `POST /:id/steps/:step/photos`. Hành trình không phải của mình trả `404 JOURNEY_NOT_FOUND`.
+- **Quyền theo bước**: florist được phân công làm `PREPARING`, `ARRANGING`, `READY`; `QC` và `HANDOVER` chỉ admin. Admin làm thay được mọi bước. Vi phạm trả `403 FORBIDDEN`.
+- **QC**: `{ "result": "APPROVED" | "REJECTED", "remarks": "..." }`, từ chối bắt buộc có `remarks`. Từ chối đưa `ARRANGING` về `REWORK_REQUIRED` để làm lại, lần QC sau tăng `attempt_number`.
+- **Ảnh**: multipart field `image` (JPG, PNG, WebP, tối đa 5MB) cùng `caption` và `isPublic`. Khách chỉ thấy ảnh công khai, ở `GET /orders/:id` (trường `journeys`).
+- **Đồng bộ với đơn**: đơn có hành trình thì chuyển `SHIPPING` chỉ khi mọi hành trình đã `READY` hoặc `COMPLETED` (`409 JOURNEYS_NOT_READY`). Huỷ đơn thì hành trình thành `CANCELLED` và bỏ phân công. Đơn đã xác nhận trước tính năng này không có hành trình và không bị chặn.
+- **Lỗi bước**: `409 INVALID_STEP_TRANSITION` (kèm `details.reason`), `409 JOURNEY_CLOSED`, `422 FLORIST_INVALID`.
+- **Thời gian**: `unassigned_at` dùng đồng hồ của DB (`now()`) vì ràng buộc `unassigned_at >= assigned_at` so với `assigned_at` mặc định của DB; đồng hồ máy chạy BE có thể lệch.
+
 ## Migration
 
 Migration mới nhất: `src/db/drizzle/0002_add_password_reset_and_social.sql` (bảng `identity.password_reset_otps`, `identity.social_accounts`). **Chưa được áp lên database**: cần người dùng duyệt rồi chạy file SQL trong một transaction (giống cách đã áp `0001_add_banners.sql`). Chưa áp thì `POST /identity/forgot-password` và `POST /identity/google` sẽ lỗi 500 vì thiếu bảng; các API khác không bị ảnh hưởng. Chưa có file snapshot `meta/0002_snapshot.json` (sinh bằng `drizzle-kit generate` khi cần).

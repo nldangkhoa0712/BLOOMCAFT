@@ -12,6 +12,7 @@ const cartRepository = vi.hoisted(() => ({ findCartLines: vi.fn() }));
 
 vi.mock('../../src/modules/orders/orders.repository', () => repository);
 vi.mock('../../src/modules/cart/cart.repository', () => cartRepository);
+vi.mock('../../src/modules/fulfillment/fulfillment.repository', () => ({ findCustomerJourneys: async () => [] }));
 vi.mock('../../src/configs/db', () => ({ db: {}, pool: { end: () => Promise.resolve() } }));
 
 const rules = await import('../../src/modules/orders/orders.rules');

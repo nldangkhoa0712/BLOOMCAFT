@@ -144,6 +144,13 @@ export async function updateOrderStatus(
                 currentStatus: result.currentStatus,
                 ...allowedTransitions(result.currentStatus),
             });
+        case 'JOURNEYS_NOT_READY':
+            throw new ApiError(
+                409,
+                'JOURNEYS_NOT_READY',
+                `Còn ${result.pending} bó hoa chưa sẵn sàng giao. Hãy hoàn tất hành trình hoa trước khi chuyển sang đang giao.`,
+                { pending: result.pending },
+            );
         case 'INVENTORY_MISMATCH':
             throw new ApiError(
                 409,
