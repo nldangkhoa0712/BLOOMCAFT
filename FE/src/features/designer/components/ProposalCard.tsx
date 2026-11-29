@@ -1,5 +1,6 @@
 import { Badge, Box, Heading, HStack, Text } from '@chakra-ui/react'
-import { AlertTriangle, Check } from 'lucide-react'
+import { AlertTriangle, Check, ShoppingBag } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { BouquetIllustration } from '@/features/designer/components/BouquetIllustration'
 import type { DesignVersion, DesignVersionItem } from '@/features/designer/types/design'
@@ -11,6 +12,7 @@ interface ProposalCardProps {
   /** Ngân sách khách đặt (chuỗi từ BE) để cảnh báo nếu giá vượt. */
   budget: string | null
   designConfirmed: boolean
+  designId: string
   onSelect: () => void
   version: DesignVersion
 }
@@ -20,7 +22,7 @@ function shortageText(item: DesignVersionItem): string {
   return `${item.name}: cần ${formatQuantity(item.quantity)} ${item.unit}, hiện chỉ còn ${formatQuantity(item.availableQty)}`
 }
 
-export function ProposalCard({ budget, designConfirmed, onSelect, version }: ProposalCardProps) {
+export function ProposalCard({ budget, designConfirmed, designId, onSelect, version }: ProposalCardProps) {
   const selected = version.status === 'SELECTED'
   const rejected = version.status === 'REJECTED'
   const shortages = version.items.filter((item) => !item.enough)
@@ -139,6 +141,22 @@ export function ProposalCard({ budget, designConfirmed, onSelect, version }: Pro
         ) : null}
 
         <Box flex="1" />
+        {selected && version.order ? (
+          <Text color="text.body" fontSize="sm" textAlign="center">
+            Bạn đã đặt mua phương án này ·{' '}
+            <Link className="font-semibold text-primary-main underline" to={`/account/orders/${version.order.id}`}>
+              Đơn {version.order.orderNumber}
+            </Link>
+          </Text>
+        ) : null}
+        {selected && !version.order ? (
+          <PrimaryButton asChild size="lg" w="full">
+            <Link to={`/designer/${designId}/order/${version.id}`}>
+              <ShoppingBag aria-hidden size={18} />
+              Đặt mua bó hoa này
+            </Link>
+          </PrimaryButton>
+        ) : null}
         {!selected && !rejected && !designConfirmed ? (
           <PrimaryButton disabled={!version.canSelect} onClick={onSelect} size="lg" w="full">
             Chọn phương án này

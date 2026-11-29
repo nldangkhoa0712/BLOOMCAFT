@@ -30,6 +30,8 @@ const versionSchema = z.object({
   explanation: z.string().nullable(),
   id: z.string().uuid(),
   items: z.array(versionItemSchema),
+  /** Đơn hàng còn hiệu lực đã đặt mua phương án này (chưa huỷ), nếu có. */
+  order: z.object({ id: z.string().uuid(), orderNumber: z.string() }).nullable().default(null),
   overBudget: z.boolean(),
   previewUrl: z.string().nullable(),
   recipeName: z.string().nullable(),

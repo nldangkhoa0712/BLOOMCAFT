@@ -172,7 +172,8 @@ export function DesignDetailPage() {
             Bạn đã chốt phương án cho thiết kế này.
           </Text>
           <Text color="text.body" fontSize="sm">
-            Tính năng đặt mua bó hoa thiết kế bằng AI sẽ sớm được bổ sung. Bạn vẫn có thể xem lại phương án đã chọn.
+            Bấm "Đặt mua bó hoa này" ở phương án đã chọn để thanh toán khi nhận hàng. Giá và nguyên liệu được giữ theo
+            đúng phương án bạn đã chọn.
           </Text>
         </Box>
       ) : null}
@@ -219,6 +220,7 @@ export function DesignDetailPage() {
               <ProposalCard
                 budget={design.budget}
                 designConfirmed={confirmed}
+                designId={design.id}
                 key={version.id}
                 onSelect={() => setVersionToSelect(version)}
                 version={version}

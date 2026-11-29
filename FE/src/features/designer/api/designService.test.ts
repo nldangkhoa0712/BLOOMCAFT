@@ -41,6 +41,7 @@ const detail = {
           unitCostSnapshot: '10000.00',
         },
       ],
+      order: null,
       overBudget: false,
       previewUrl: null,
       recipeName: 'Bó hồng dịu dàng',
