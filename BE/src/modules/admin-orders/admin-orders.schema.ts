@@ -51,6 +51,10 @@ export const updateOrderDeliverySchema = z
         path: ['address'],
     });
 
+/** Admin xác nhận đã hoàn tiền thủ công; lý do (mã giao dịch hoàn, ghi chú) là tuỳ chọn. */
+export const refundOrderSchema = z.object({ reason: z.string().trim().min(1).max(500).optional() }).strict();
+
+export type RefundOrderInput = z.infer<typeof refundOrderSchema>;
 export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
 export type UpdateOrderDeliveryInput = z.infer<typeof updateOrderDeliverySchema>;

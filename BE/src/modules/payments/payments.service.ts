@@ -2,7 +2,7 @@ import { ApiError } from '../../utils/api-error';
 import { toMinor } from '../orders/orders.rules';
 import { getVnpayConfig, type VnpayConfig } from './payments.config';
 import * as repository from './payments.repository';
-import { outcomeOfVnpay, toGatewayAmount } from './payments.rules';
+import { isPastExpiryGrace, outcomeOfVnpay, toGatewayAmount } from './payments.rules';
 import {
     buildPaymentUrl,
     normalizeClientIp,
@@ -106,6 +106,9 @@ export async function confirmReturn(
         throw new ApiError(409, 'PAYMENT_AMOUNT_MISMATCH', 'Số tiền thanh toán không khớp với đơn hàng');
     }
 
+    // Khách tải lại trang kết quả: đã ghi thành công thì khỏi hỏi lại VNPay (hỏi trùng trong 5 phút bị từ chối).
+    if (txn.status === 'SUCCESS') return view('PAID');
+
     const claimed = outcomeOfVnpay(query['vnp_ResponseCode'], query['vnp_TransactionStatus']);
     const responseCode = query['vnp_ResponseCode'];
     let gatewayTxnNo = query['vnp_TransactionNo'];
@@ -180,4 +183,95 @@ export async function handleIpn(query: VnpayParams): Promise<IpnResponse> {
     if (applied.status === 'AMOUNT_MISMATCH') return { RspCode: '04', Message: 'Invalid amount' };
     if (applied.status === 'TXN_NOT_FOUND') return { RspCode: '01', Message: 'Order not found' };
     return { RspCode: '00', Message: 'Confirm Success' };
+}
+
+export type ExpireOutcome = 'EXPIRED' | 'PAID' | 'SKIPPED';
+
+/** Hỏi VNPay một lượt thanh toán; chưa cấu hình thì coi như không hỏi được. */
+const queryWithConfig =
+    (gatewayQuery: GatewayQueryFn) =>
+    async (candidate: repository.OverdueCandidate) => {
+        const config = getVnpayConfig();
+        if (!config || !candidate.pendingTxnRef) return null;
+        return gatewayQuery(config, {
+            txnRef: candidate.pendingTxnRef,
+            transactionDate: candidate.createdAt,
+            ipAddress: '127.0.0.1',
+            orderInfo: candidate.pendingOrderInfo,
+        });
+    };
+
+/**
+ * Xử lý một đơn VNPay quá hạn: hỏi VNPay trước. Đã trả thì ghi PAID, chưa trả thì huỷ đơn và trả tồn.
+ * Hỏi không được thì bỏ qua để lần sau thử lại, trừ khi đã quá hạn đủ lâu (thời gian ân hạn) thì vẫn huỷ.
+ */
+export async function expireCandidate(
+    candidate: repository.OverdueCandidate,
+    at: Date,
+    gatewayQuery: GatewayQueryFn = queryTransaction,
+): Promise<ExpireOutcome> {
+    if (candidate.pendingTxnRef) {
+        const verified = await queryWithConfig(gatewayQuery)(candidate);
+
+        if (verified === null) {
+            const state = { paymentMethod: 'VNPAY', status: 'PENDING', paymentStatus: 'UNPAID', createdAtMs: candidate.createdAt.getTime() };
+            if (!isPastExpiryGrace(state, at.getTime())) return 'SKIPPED';
+        } else if (outcomeOfVnpay(verified.responseCode, verified.transactionStatus) === 'SUCCESS') {
+            const applied = await repository.applyGatewayResult({
+                txnRef: candidate.pendingTxnRef,
+                outcome: 'SUCCESS',
+                amountMinor: verified.amount,
+                gatewayTxnNo: verified.transactionNo,
+                responseCode: verified.responseCode,
+                bankCode: verified.bankCode,
+                paidAt: parseVnpayDate(verified.payDate),
+                raw: { query: verified.raw },
+            });
+            if (applied.status === 'PAID' || applied.status === 'ALREADY_PAID' || applied.status === 'LATE_PAYMENT') return 'PAID';
+            return 'SKIPPED';
+        }
+    }
+
+    return (await repository.expireOverdueOrder(candidate.orderId, at)) ? 'EXPIRED' : 'SKIPPED';
+}
+
+const SWEEP_BATCH = 50;
+
+/** Quét các đơn VNPay quá hạn (chạy định kỳ ở server). Lỗi một đơn không chặn các đơn còn lại. */
+export async function sweepOverduePayments(
+    at: Date = new Date(),
+    gatewayQuery: GatewayQueryFn = queryTransaction,
+): Promise<{ expired: number; paid: number; skipped: number }> {
+    const summary = { expired: 0, paid: 0, skipped: 0 };
+    for (const candidate of await repository.findOverdueCandidates(at, SWEEP_BATCH)) {
+        try {
+            const outcome = await expireCandidate(candidate, at, gatewayQuery);
+            if (outcome === 'EXPIRED') summary.expired += 1;
+            else if (outcome === 'PAID') summary.paid += 1;
+            else summary.skipped += 1;
+        } catch (error) {
+            summary.skipped += 1;
+            console.error(`Không xử lý được đơn quá hạn thanh toán ${candidate.orderNumber}:`, error);
+        }
+    }
+    return summary;
+}
+
+/** Kiểm tra tức thì một đơn khi khách mở xem: quá hạn thì xử lý ngay thay vì chờ lượt quét. */
+export async function expireIfOverdue(
+    orderId: string,
+    at: Date = new Date(),
+    gatewayQuery: GatewayQueryFn = queryTransaction,
+): Promise<ExpireOutcome | null> {
+    const [candidate] = await repository.findOverdueCandidates(at, 1, orderId);
+    return candidate ? expireCandidate(candidate, at, gatewayQuery) : null;
+}
+
+/** Admin xác nhận đã hoàn tiền thủ công cho đơn đã huỷ mà khách đã trả. */
+export async function confirmRefund(adminId: string, orderId: string, reason: string | null): Promise<void> {
+    const result = await repository.markRefunded(adminId, orderId, reason);
+    if (result.status === 'ORDER_NOT_FOUND') throw new ApiError(404, 'ORDER_NOT_FOUND', 'Không tìm thấy đơn hàng');
+    if (result.status === 'NOT_REFUNDABLE') {
+        throw new ApiError(422, 'ORDER_NOT_REFUNDABLE', 'Chỉ hoàn tiền được cho đơn đã huỷ mà khách đã thanh toán');
+    }
 }

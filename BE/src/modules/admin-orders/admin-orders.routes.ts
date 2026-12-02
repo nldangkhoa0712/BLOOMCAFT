@@ -6,6 +6,7 @@ import * as controller from './admin-orders.controller';
 import {
     adminOrderListQuerySchema,
     adminOrderParamsSchema,
+    refundOrderSchema,
     updateOrderDeliverySchema,
     updateOrderStatusSchema,
 } from './admin-orders.schema';
@@ -22,6 +23,12 @@ adminOrderRoutes.patch(
     validateParams(adminOrderParamsSchema),
     validateBody(updateOrderDeliverySchema),
     asyncHandler(controller.updateDelivery),
+);
+adminOrderRoutes.post(
+    '/:orderId/refund',
+    validateParams(adminOrderParamsSchema),
+    validateBody(refundOrderSchema),
+    asyncHandler(controller.refundOrder),
 );
 adminOrderRoutes.patch(
     '/:orderId/status',

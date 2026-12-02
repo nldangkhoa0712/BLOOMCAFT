@@ -5,8 +5,15 @@ import { readRecipeIngredients, type OrderItemIngredientView } from '../orders/o
 import * as repository from './admin-orders.repository';
 import type { AdminOrderDetailRow, AdminOrderHistoryRow, AdminOrderRow } from './admin-orders.repository';
 import { deliveryDateRange } from '../orders/orders.rules';
+import { needsRefund } from '../payments/payments.rules';
+import { confirmRefund } from '../payments/payments.service';
 import { allowedTransitions, canAdminEditDelivery, type AllowedTransitions } from './admin-orders.rules';
-import type { AdminOrderListQuery, UpdateOrderDeliveryInput, UpdateOrderStatusInput } from './admin-orders.schema';
+import type {
+    AdminOrderListQuery,
+    RefundOrderInput,
+    UpdateOrderDeliveryInput,
+    UpdateOrderStatusInput,
+} from './admin-orders.schema';
 
 export interface AdminOrderSummaryView {
     id: string;
@@ -21,6 +28,8 @@ export interface AdminOrderSummaryView {
     recipientPhone: string;
     customerEmail: string;
     itemCount: number;
+    /** Đơn đã huỷ nhưng khách đã trả: cần hoàn tiền thủ công. */
+    needsRefund: boolean;
 }
 
 export interface AdminOrderDetailView extends Omit<AdminOrderSummaryView, 'itemCount' | 'customerEmail'> {
@@ -56,7 +65,7 @@ export interface AdminOrderDetailView extends Omit<AdminOrderSummaryView, 'itemC
 }
 
 export function buildAdminOrderSummary(row: AdminOrderRow, itemCount: number): AdminOrderSummaryView {
-    return { ...row, itemCount };
+    return { ...row, itemCount, needsRefund: needsRefund(row) };
 }
 
 export function buildAdminOrderDetail(
@@ -71,6 +80,7 @@ export function buildAdminOrderDetail(
         status: order.status,
         paymentStatus: order.paymentStatus,
         paymentMethod: order.paymentMethod,
+        needsRefund: needsRefund(order),
         totalAmount: order.totalAmount,
         deliveryDate: order.deliveryDate,
         createdAt: order.createdAt,
@@ -190,6 +200,12 @@ export async function updateOrderStatus(
                 currentStatus: result.currentStatus,
                 ...allowedTransitions(result.currentStatus),
             });
+        case 'PAYMENT_REQUIRED':
+            throw new ApiError(
+                422,
+                'PAYMENT_REQUIRED',
+                'Đơn thanh toán VNPay chưa được thanh toán nên chưa thể xác nhận. Hãy chờ khách thanh toán hoặc huỷ đơn.',
+            );
         case 'JOURNEYS_NOT_READY':
             throw new ApiError(
                 409,
@@ -205,4 +221,10 @@ export async function updateOrderStatus(
                 { productId: result.productId, ingredientId: result.ingredientId },
             );
     }
+}
+
+/** Admin xác nhận đã hoàn tiền thủ công cho đơn đã huỷ mà khách đã trả. */
+export async function refundOrder(adminId: string, orderId: string, input: RefundOrderInput): Promise<AdminOrderDetailView> {
+    await confirmRefund(adminId, orderId, input.reason ?? null);
+    return getAdminOrder(orderId);
 }

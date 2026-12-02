@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, lte } from 'drizzle-orm';
 import { db } from '../../configs/db';
 import {
     orderStatusHistoriesInCommerce,
@@ -8,7 +8,16 @@ import {
 import type { Tx } from '../addresses/addresses.repository';
 import { releaseActiveReservations } from '../orders/orders.repository';
 import { toMinor } from '../orders/orders.rules';
-import { VNPAY_PROVIDER, orderInfoOf, paymentDeadline, txnRefOf, type GatewayOutcome } from './payments.rules';
+import {
+    PAYMENT_WINDOW_MINUTES,
+    VNPAY_PROVIDER,
+    isPaymentOverdue,
+    needsRefund,
+    orderInfoOf,
+    paymentDeadline,
+    txnRefOf,
+    type GatewayOutcome,
+} from './payments.rules';
 
 const now = (): string => new Date().toISOString();
 
@@ -265,6 +274,113 @@ export async function cancelUnpaidOrder(tx: Tx, orderId: string, reason: string)
         toStatus: 'CANCELLED',
         changedBy: null,
         reason,
+    });
+}
+
+export interface OverdueCandidate {
+    orderId: string;
+    orderNumber: string;
+    createdAt: Date;
+    /** Lượt đang chờ (nếu có) để hỏi VNPay trước khi huỷ. */
+    pendingTxnRef: string | null;
+    pendingOrderInfo: string;
+}
+
+/** Đơn VNPay còn chờ thanh toán mà đã quá hạn 15 phút (có thể giới hạn một đơn). */
+export async function findOverdueCandidates(at: Date, limit: number, orderId?: string): Promise<OverdueCandidate[]> {
+    const cutoff = new Date(at.getTime() - PAYMENT_WINDOW_MINUTES * 60_000).toISOString();
+    const rows = await db
+        .select({
+            orderId: ordersInCommerce.id,
+            orderNumber: ordersInCommerce.orderNumber,
+            createdAt: ordersInCommerce.createdAt,
+            pendingTxnRef: paymentTransactionsInCommerce.txnRef,
+        })
+        .from(ordersInCommerce)
+        .leftJoin(
+            paymentTransactionsInCommerce,
+            and(
+                eq(paymentTransactionsInCommerce.orderId, ordersInCommerce.id),
+                eq(paymentTransactionsInCommerce.status, 'PENDING'),
+            ),
+        )
+        .where(
+            and(
+                eq(ordersInCommerce.paymentMethod, VNPAY_PROVIDER),
+                eq(ordersInCommerce.status, 'PENDING'),
+                eq(ordersInCommerce.paymentStatus, 'UNPAID'),
+                lte(ordersInCommerce.createdAt, cutoff),
+                orderId ? eq(ordersInCommerce.id, orderId) : undefined,
+            ),
+        )
+        .orderBy(asc(ordersInCommerce.createdAt))
+        .limit(limit);
+
+    return rows.map((row) => ({
+        orderId: row.orderId,
+        orderNumber: row.orderNumber,
+        createdAt: new Date(row.createdAt),
+        pendingTxnRef: row.pendingTxnRef,
+        pendingOrderInfo: orderInfoOf(row.orderNumber),
+    }));
+}
+
+/**
+ * Huỷ đơn VNPay quá hạn chưa trả: lượt đang chờ thành `EXPIRED`, đơn thành `CANCELLED`, trả tồn.
+ * Kiểm tra lại điều kiện sau khi khoá đơn (khách có thể vừa trả tiền). Trả `true` nếu đã huỷ.
+ */
+export async function expireOverdueOrder(orderId: string, at: Date): Promise<boolean> {
+    return db.transaction(async (tx) => {
+        const [order] = await tx
+            .select({
+                status: ordersInCommerce.status,
+                paymentMethod: ordersInCommerce.paymentMethod,
+                paymentStatus: ordersInCommerce.paymentStatus,
+                createdAt: ordersInCommerce.createdAt,
+            })
+            .from(ordersInCommerce)
+            .where(eq(ordersInCommerce.id, orderId))
+            .for('update')
+            .limit(1);
+        if (!order) return false;
+        const state = { ...order, createdAtMs: Date.parse(order.createdAt) };
+        if (!isPaymentOverdue(state, at.getTime())) return false;
+
+        await tx
+            .update(paymentTransactionsInCommerce)
+            .set({ status: 'EXPIRED', updatedAt: now() })
+            .where(and(eq(paymentTransactionsInCommerce.orderId, orderId), eq(paymentTransactionsInCommerce.status, 'PENDING')));
+        await cancelUnpaidOrder(tx, orderId, 'Quá hạn thanh toán VNPay, đơn tự huỷ');
+        return true;
+    });
+}
+
+export type RefundResult = { status: 'OK' } | { status: 'ORDER_NOT_FOUND' } | { status: 'NOT_REFUNDABLE' };
+
+/** Admin xác nhận đã hoàn tiền cho đơn đã huỷ mà khách đã trả: `payment_status` thành `REFUNDED`. */
+export async function markRefunded(adminId: string, orderId: string, reason: string | null): Promise<RefundResult> {
+    return db.transaction(async (tx): Promise<RefundResult> => {
+        const [order] = await tx
+            .select({ status: ordersInCommerce.status, paymentStatus: ordersInCommerce.paymentStatus })
+            .from(ordersInCommerce)
+            .where(eq(ordersInCommerce.id, orderId))
+            .for('update')
+            .limit(1);
+        if (!order) return { status: 'ORDER_NOT_FOUND' };
+        if (!needsRefund(order)) return { status: 'NOT_REFUNDABLE' };
+
+        await tx
+            .update(ordersInCommerce)
+            .set({ paymentStatus: 'REFUNDED', updatedAt: now() })
+            .where(eq(ordersInCommerce.id, orderId));
+        await tx.insert(orderStatusHistoriesInCommerce).values({
+            orderId,
+            fromStatus: order.status,
+            toStatus: order.status,
+            changedBy: adminId,
+            reason: reason ? `Đã hoàn tiền cho khách: ${reason}` : 'Đã hoàn tiền cho khách',
+        });
+        return { status: 'OK' };
     });
 }
 

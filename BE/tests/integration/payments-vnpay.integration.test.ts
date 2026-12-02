@@ -220,7 +220,8 @@ runIntegration('Thanh toán VNPay: tạo link, xác nhận, IPN, thanh toán l�
         expect(await orderRow(orderId)).toEqual({ status: 'PENDING', paymentStatus: 'PAID', paymentMethod: 'VNPAY' });
         expect(await stockOf(product)).toEqual({ onHand: 5, reserved: 1 });
 
-        const second = await paymentsService.confirmReturn(userId, params, queryOk(totalAmount));
+        // Tải lại trang kết quả: không hỏi lại VNPay (giả lập VNPay không trả lời) mà vẫn báo đã thanh toán.
+        const second = await paymentsService.confirmReturn(userId, params, async () => null);
         expect(second.outcome).toBe('PAID');
         expect(await txnsOf(orderId)).toMatchObject([{ status: 'SUCCESS' }]);
         const notes = await dbModule.db

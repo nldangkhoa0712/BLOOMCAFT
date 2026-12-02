@@ -1,7 +1,8 @@
 import type { PaginationMeta } from '../../utils/api-response';
 import { ApiError } from '../../utils/api-error';
 import * as cartRepository from '../cart/cart.repository';
-import { createPaymentLink, requireVnpayConfig, type PaymentLinkView } from '../payments/payments.service';
+import { canPayOnline, isPaymentOverdue, needsRefund, paymentDeadline } from '../payments/payments.rules';
+import { createPaymentLink, expireIfOverdue, requireVnpayConfig, type PaymentLinkView } from '../payments/payments.service';
 import { findCustomerJourneys, type CustomerJourneyRow } from '../fulfillment/fulfillment.repository';
 import { buildCartView, type CartView } from '../cart/cart.service';
 import * as designOrderRepository from './orders.design.repository';
@@ -53,6 +54,8 @@ export interface OrderSummaryView {
     itemCount: number;
     previewItems: OrderItemView[];
     canCancel: boolean;
+    /** Đơn đã huỷ nhưng khách đã trả tiền: chờ admin hoàn tiền. */
+    needsRefund: boolean;
 }
 
 export interface OrderDetailView {
@@ -72,6 +75,11 @@ export interface OrderDetailView {
     totalAmount: string;
     createdAt: string;
     canCancel: boolean;
+    needsRefund: boolean;
+    /** Còn trả tiền (hoặc trả lại) được qua VNPay. */
+    canPay: boolean;
+    /** Hạn thanh toán; chỉ có khi canPay. */
+    paymentExpiresAt: string | null;
     items: OrderItemView[];
     history: Array<{ fromStatus: string | null; toStatus: string; reason: string | null; createdAt: string }>;
     /** Hành trình làm hoa của từng bó (chỉ có sau khi đơn được xác nhận). */
@@ -125,6 +133,7 @@ export function buildOrderSummary(order: OrderRow, items: OrderItemRow[]): Order
         itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
         previewItems: items.slice(0, LIST_PREVIEW_ITEMS).map(toItemView),
         canCancel: canCustomerCancel(order.status),
+        needsRefund: needsRefund(order),
     };
 }
 
@@ -133,7 +142,10 @@ export function buildOrderDetail(
     items: OrderItemRow[],
     history: OrderHistoryRow[],
     journeys: CustomerJourneyRow[] = [],
+    now: Date = new Date(),
 ): OrderDetailView {
+    const paymentState = { ...order, createdAtMs: Date.parse(order.createdAt) };
+    const canPay = canPayOnline(paymentState, now.getTime());
     return {
         id: order.id,
         orderNumber: order.orderNumber,
@@ -151,6 +163,9 @@ export function buildOrderDetail(
         totalAmount: order.totalAmount,
         createdAt: order.createdAt,
         canCancel: canCustomerCancel(order.status),
+        needsRefund: needsRefund(order),
+        canPay,
+        paymentExpiresAt: canPay ? paymentDeadline(paymentState.createdAtMs).toISOString() : null,
         items: items.map(toItemView),
         // Dòng có trạng thái đầu bằng trạng thái cuối là ghi chú nội bộ của admin (sửa thông tin giao), không hiện cho khách.
         history: history.filter((entry) => entry.fromStatus !== entry.toStatus).map((entry) => ({ ...entry })),
@@ -174,11 +189,16 @@ export async function getCheckoutQuote(userId: string, now: Date = new Date()): 
     };
 }
 
-export async function getOrder(userId: string, orderId: string): Promise<OrderDetailView> {
-    const detail = await repository.findOrderDetail(userId, orderId);
+export async function getOrder(userId: string, orderId: string, now: Date = new Date()): Promise<OrderDetailView> {
+    let detail = await repository.findOrderDetail(userId, orderId);
     if (!detail) throw orderNotFound();
+    // Đơn VNPay quá hạn: xử lý ngay (hỏi VNPay rồi huỷ hoặc ghi đã trả) thay vì chờ lượt quét định kỳ.
+    if (isPaymentOverdue({ ...detail.order, createdAtMs: Date.parse(detail.order.createdAt) }, now.getTime())) {
+        await expireIfOverdue(orderId, now);
+        detail = (await repository.findOrderDetail(userId, orderId)) ?? detail;
+    }
     const journeys = await findCustomerJourneys(orderId);
-    return buildOrderDetail(detail.order, detail.items, detail.history, journeys);
+    return buildOrderDetail(detail.order, detail.items, detail.history, journeys, now);
 }
 
 export async function listOrders(

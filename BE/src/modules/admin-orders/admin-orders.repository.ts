@@ -25,6 +25,7 @@ import {
     type OrderItemRow,
 } from '../orders/orders.repository';
 import { deliveryDateRange, isDeliveryDateAllowed } from '../orders/orders.rules';
+import { isPaymentBlockingConfirmation } from '../payments/payments.rules';
 import {
     canAdminEditDelivery,
     describeDeliveryChange,
@@ -191,7 +192,8 @@ export type ChangeStatusResult =
     | { status: 'ORDER_NOT_FOUND' }
     | { status: 'INVALID_TRANSITION'; currentStatus: string }
     | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }
-    | { status: 'JOURNEYS_NOT_READY'; pending: number };
+    | { status: 'JOURNEYS_NOT_READY'; pending: number }
+    | { status: 'PAYMENT_REQUIRED' };
 
 /**
  * Xuất kho nguyên liệu của bó hoa thiết kế bằng AI: giảm `on_hand_qty` và `reserved_qty`, ghi sổ OUT, chuyển
@@ -482,6 +484,9 @@ export async function changeOrderStatus(
         if (!isValidTransition(order.status, target)) {
             return { status: 'INVALID_TRANSITION', currentStatus: order.status };
         }
+
+        // Đơn VNPay chưa trả tiền thì chưa được bắt đầu làm hoa.
+        if (isPaymentBlockingConfirmation(target, order)) return { status: 'PAYMENT_REQUIRED' };
 
         if (target === 'SHIPPING') {
             // Đơn có hành trình hoa thì mọi bó phải đã sẵn sàng (đơn cũ không có hành trình thì không bị chặn).
