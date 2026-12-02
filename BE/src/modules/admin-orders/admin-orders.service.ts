@@ -4,8 +4,9 @@ import type { OrderItemRow } from '../orders/orders.repository';
 import { readRecipeIngredients, type OrderItemIngredientView } from '../orders/orders.service';
 import * as repository from './admin-orders.repository';
 import type { AdminOrderDetailRow, AdminOrderHistoryRow, AdminOrderRow } from './admin-orders.repository';
-import { allowedTransitions, type AllowedTransitions } from './admin-orders.rules';
-import type { AdminOrderListQuery, UpdateOrderStatusInput } from './admin-orders.schema';
+import { deliveryDateRange } from '../orders/orders.rules';
+import { allowedTransitions, canAdminEditDelivery, type AllowedTransitions } from './admin-orders.rules';
+import type { AdminOrderListQuery, UpdateOrderDeliveryInput, UpdateOrderStatusInput } from './admin-orders.schema';
 
 export interface AdminOrderSummaryView {
     id: string;
@@ -48,6 +49,10 @@ export interface AdminOrderDetailView extends Omit<AdminOrderSummaryView, 'itemC
         changedBy: { id: string; fullName: string } | null;
     }>;
     transitions: AllowedTransitions;
+    /** Được sửa địa chỉ hoặc ngày giao (đơn chưa giao). */
+    canEditDelivery: boolean;
+    /** Khoảng ngày giao hợp lệ khi đổi ngày, do server quyết định (giờ Việt Nam). */
+    deliveryDateRange: { min: string; max: string };
 }
 
 export function buildAdminOrderSummary(row: AdminOrderRow, itemCount: number): AdminOrderSummaryView {
@@ -58,6 +63,7 @@ export function buildAdminOrderDetail(
     order: AdminOrderDetailRow,
     items: OrderItemRow[],
     history: AdminOrderHistoryRow[],
+    now: Date = new Date(),
 ): AdminOrderDetailView {
     return {
         id: order.id,
@@ -97,6 +103,8 @@ export function buildAdminOrderDetail(
                     : null,
         })),
         transitions: allowedTransitions(order.status),
+        canEditDelivery: canAdminEditDelivery(order.status),
+        deliveryDateRange: deliveryDateRange(now),
     };
 }
 
@@ -125,6 +133,44 @@ export async function getAdminOrder(orderId: string): Promise<AdminOrderDetailVi
     const detail = await repository.findAdminOrderDetail(orderId);
     if (!detail) throw orderNotFound();
     return buildAdminOrderDetail(detail.order, detail.items, detail.history);
+}
+
+export async function updateOrderDelivery(
+    adminId: string,
+    orderId: string,
+    input: UpdateOrderDeliveryInput,
+    now: Date = new Date(),
+): Promise<AdminOrderDetailView> {
+    const address = input.address && { ...input.address, ward: input.address.ward ?? null };
+    const result = await repository.changeOrderDelivery(
+        adminId,
+        orderId,
+        { address, deliveryDate: input.deliveryDate, reason: input.reason },
+        now,
+    );
+
+    switch (result.status) {
+        case 'OK':
+            return getAdminOrder(orderId);
+        case 'ORDER_NOT_FOUND':
+            throw orderNotFound();
+        case 'NOT_EDITABLE':
+            throw new ApiError(
+                422,
+                'ORDER_DELIVERY_NOT_EDITABLE',
+                'Chỉ sửa được địa chỉ hoặc ngày giao khi đơn chưa chuyển sang đang giao',
+                { currentStatus: result.currentStatus },
+            );
+        case 'INVALID_DELIVERY_DATE':
+            throw new ApiError(
+                422,
+                'INVALID_DELIVERY_DATE',
+                'Ngày giao phải từ ngày mai và không quá 30 ngày kể từ hôm nay',
+                { minDeliveryDate: result.minDeliveryDate, maxDeliveryDate: result.maxDeliveryDate },
+            );
+        case 'NO_CHANGES':
+            throw new ApiError(422, 'NO_DELIVERY_CHANGES', 'Địa chỉ và ngày giao không có thay đổi nào');
+    }
 }
 
 export async function updateOrderStatus(

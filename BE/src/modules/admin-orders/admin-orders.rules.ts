@@ -27,6 +27,11 @@ export function canAdminCancel(current: string): boolean {
     return ADMIN_CANCELLABLE.has(current);
 }
 
+/** Admin chỉ sửa địa chỉ hoặc ngày giao khi chưa giao: cùng tập trạng thái với quyền huỷ đơn. */
+export function canAdminEditDelivery(current: string): boolean {
+    return ADMIN_CANCELLABLE.has(current);
+}
+
 export function isValidTransition(current: string, target: OrderStatus): boolean {
     if (target === 'CANCELLED') return canAdminCancel(current);
     return nextStatusOf(current) === target;
@@ -39,6 +44,73 @@ export interface AllowedTransitions {
 
 export function allowedTransitions(current: string): AllowedTransitions {
     return { next: nextStatusOf(current), canCancel: canAdminCancel(current) };
+}
+
+/** Địa chỉ giao dạng bản chụp lưu trong đơn (không có nhãn của sổ địa chỉ). */
+export interface ShippingAddress {
+    recipientName: string;
+    recipientPhone: string;
+    province: string;
+    ward: string | null;
+    addressLine: string;
+}
+
+/** Đọc địa chỉ từ JSON của đơn; `null` nếu thiếu trường bắt buộc (dữ liệu cũ hoặc hỏng). */
+export function readShippingAddress(value: unknown): ShippingAddress | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const record = value as Record<string, unknown>;
+    const { recipientName, recipientPhone, province, addressLine, ward } = record;
+    if (
+        typeof recipientName !== 'string' ||
+        typeof recipientPhone !== 'string' ||
+        typeof province !== 'string' ||
+        typeof addressLine !== 'string'
+    ) {
+        return null;
+    }
+    return { recipientName, recipientPhone, province, ward: typeof ward === 'string' ? ward : null, addressLine };
+}
+
+export function isSameShippingAddress(a: ShippingAddress, b: ShippingAddress): boolean {
+    return (
+        a.recipientName === b.recipientName &&
+        a.recipientPhone === b.recipientPhone &&
+        a.province === b.province &&
+        (a.ward ?? null) === (b.ward ?? null) &&
+        a.addressLine === b.addressLine
+    );
+}
+
+function formatAddress(address: ShippingAddress | null): string {
+    if (address === null) return '(không đọc được)';
+    const place = [address.addressLine, address.ward, address.province].filter((part) => part).join(', ');
+    return `${address.recipientName} - ${address.recipientPhone} - ${place}`;
+}
+
+export interface DeliverySnapshot {
+    address: ShippingAddress | null;
+    deliveryDate: string;
+}
+
+/** Nội dung ghi vào lịch sử đơn khi sửa thông tin giao; chỉ nhắc phần có thay đổi. */
+export function describeDeliveryChange(input: {
+    reason: string;
+    before: DeliverySnapshot;
+    after: DeliverySnapshot;
+}): string {
+    const { reason, before, after } = input;
+    const parts = [`Sửa thông tin giao. Lý do: ${reason}.`];
+    if (before.deliveryDate !== after.deliveryDate) {
+        parts.push(`Ngày giao: ${before.deliveryDate} → ${after.deliveryDate}.`);
+    }
+    const addressChanged =
+        before.address === null || after.address === null
+            ? before.address !== after.address
+            : !isSameShippingAddress(before.address, after.address);
+    if (addressChanged) {
+        parts.push(`Địa chỉ: ${formatAddress(before.address)} → ${formatAddress(after.address)}.`);
+    }
+    return parts.join(' ');
 }
 
 /** COD hoàn thành thì coi là đã thu tiền; đơn huỷ giữ nguyên trạng thái thanh toán (UNPAID). */

@@ -3,7 +3,12 @@ import { authenticate, authorizeRoles } from '../../middlewares/auth.middleware'
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.middleware';
 import { asyncHandler } from '../../utils/async-handler';
 import * as controller from './admin-orders.controller';
-import { adminOrderListQuerySchema, adminOrderParamsSchema, updateOrderStatusSchema } from './admin-orders.schema';
+import {
+    adminOrderListQuerySchema,
+    adminOrderParamsSchema,
+    updateOrderDeliverySchema,
+    updateOrderStatusSchema,
+} from './admin-orders.schema';
 
 export const adminOrderRoutes: Router = Router();
 
@@ -12,6 +17,12 @@ adminOrderRoutes.use(authenticate, authorizeRoles('ADMIN'));
 
 adminOrderRoutes.get('/', validateQuery(adminOrderListQuerySchema), asyncHandler(controller.listOrders));
 adminOrderRoutes.get('/:orderId', validateParams(adminOrderParamsSchema), asyncHandler(controller.getOrder));
+adminOrderRoutes.patch(
+    '/:orderId/delivery',
+    validateParams(adminOrderParamsSchema),
+    validateBody(updateOrderDeliverySchema),
+    asyncHandler(controller.updateDelivery),
+);
 adminOrderRoutes.patch(
     '/:orderId/status',
     validateParams(adminOrderParamsSchema),

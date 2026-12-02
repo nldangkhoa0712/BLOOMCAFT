@@ -151,7 +151,8 @@ export function buildOrderDetail(
         createdAt: order.createdAt,
         canCancel: canCustomerCancel(order.status),
         items: items.map(toItemView),
-        history: history.map((entry) => ({ ...entry })),
+        // Dòng có trạng thái đầu bằng trạng thái cuối là ghi chú nội bộ của admin (sửa thông tin giao), không hiện cho khách.
+        history: history.filter((entry) => entry.fromStatus !== entry.toStatus).map((entry) => ({ ...entry })),
         journeys,
     };
 }

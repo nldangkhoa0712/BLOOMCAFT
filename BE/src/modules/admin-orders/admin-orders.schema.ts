@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressFieldsSchema } from '../addresses/addresses.schema';
 import { isoDateSchema } from '../orders/orders.schema';
 import { ORDER_STATUSES, PAYMENT_STATUSES } from './admin-orders.rules';
 
@@ -34,5 +35,22 @@ export const updateOrderStatusSchema = z
         path: ['reason'],
     });
 
+/**
+ * Sửa địa chỉ và/hoặc ngày giao của đơn chưa giao. Phải đổi ít nhất một thứ và bắt buộc có lý do.
+ * Địa chỉ thay cả bản chụp (không có `label` vì đơn không dùng nhãn sổ địa chỉ).
+ */
+export const updateOrderDeliverySchema = z
+    .object({
+        address: addressFieldsSchema.omit({ label: true }).strict().optional(),
+        deliveryDate: isoDateSchema.optional(),
+        reason: z.string().trim().min(3, 'Vui lòng nhập lý do (ít nhất 3 ký tự)').max(500),
+    })
+    .strict()
+    .refine((value) => value.address !== undefined || value.deliveryDate !== undefined, {
+        message: 'Cần đổi địa chỉ hoặc ngày giao',
+        path: ['address'],
+    });
+
 export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
+export type UpdateOrderDeliveryInput = z.infer<typeof updateOrderDeliverySchema>;

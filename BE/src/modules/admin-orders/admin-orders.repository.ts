@@ -24,7 +24,17 @@ import {
     releaseActiveReservations,
     type OrderItemRow,
 } from '../orders/orders.repository';
-import { isValidTransition, paymentStatusAfter, type OrderStatus } from './admin-orders.rules';
+import { deliveryDateRange, isDeliveryDateAllowed } from '../orders/orders.rules';
+import {
+    canAdminEditDelivery,
+    describeDeliveryChange,
+    isSameShippingAddress,
+    isValidTransition,
+    paymentStatusAfter,
+    readShippingAddress,
+    type OrderStatus,
+    type ShippingAddress,
+} from './admin-orders.rules';
 import type { AdminOrderListQuery } from './admin-orders.schema';
 
 const now = (): string => new Date().toISOString();
@@ -357,6 +367,93 @@ async function consumeReservations(
         );
 
     return { status: 'OK' };
+}
+
+export type ChangeDeliveryResult =
+    | { status: 'OK' }
+    | { status: 'ORDER_NOT_FOUND' }
+    | { status: 'NOT_EDITABLE'; currentStatus: string }
+    | { status: 'INVALID_DELIVERY_DATE'; minDeliveryDate: string; maxDeliveryDate: string }
+    | { status: 'NO_CHANGES' };
+
+export interface DeliveryChange {
+    address?: ShippingAddress | undefined;
+    deliveryDate?: string | undefined;
+    reason: string;
+}
+
+/**
+ * Sửa địa chỉ và/hoặc ngày giao trong một transaction: khóa dòng đơn, kiểm tra trạng thái, cập nhật bản chụp địa chỉ
+ * cùng hai cột tên và SĐT người nhận (dùng để tìm kiếm), rồi ghi lịch sử (trạng thái đầu bằng trạng thái cuối).
+ */
+export async function changeOrderDelivery(
+    adminId: string,
+    orderId: string,
+    change: DeliveryChange,
+    at: Date,
+): Promise<ChangeDeliveryResult> {
+    return db.transaction(async (tx): Promise<ChangeDeliveryResult> => {
+        const [order] = await tx
+            .select({
+                status: ordersInCommerce.status,
+                shippingAddress: ordersInCommerce.shippingAddress,
+                deliveryDate: ordersInCommerce.deliveryDate,
+            })
+            .from(ordersInCommerce)
+            .where(eq(ordersInCommerce.id, orderId))
+            .for('update')
+            .limit(1);
+        if (!order) return { status: 'ORDER_NOT_FOUND' };
+
+        // Kiểm tra sau khi đã khóa: nếu đơn vừa được chuyển sang đang giao thì từ chối.
+        if (!canAdminEditDelivery(order.status)) return { status: 'NOT_EDITABLE', currentStatus: order.status };
+
+        const currentAddress = readShippingAddress(order.shippingAddress);
+        const addressChanged =
+            change.address !== undefined &&
+            (currentAddress === null || !isSameShippingAddress(currentAddress, change.address));
+        const dateChanged = change.deliveryDate !== undefined && change.deliveryDate !== order.deliveryDate;
+
+        if (!addressChanged && !dateChanged) return { status: 'NO_CHANGES' };
+
+        // Chỉ kiểm tra khoảng ngày khi thật sự đổi ngày: ngày cũ có thể đã nằm ngoài khoảng mới.
+        if (dateChanged && !isDeliveryDateAllowed(change.deliveryDate!, at)) {
+            const range = deliveryDateRange(at);
+            return { status: 'INVALID_DELIVERY_DATE', minDeliveryDate: range.min, maxDeliveryDate: range.max };
+        }
+
+        const nextAddress = addressChanged ? change.address! : currentAddress;
+        const nextDate = dateChanged ? change.deliveryDate! : order.deliveryDate;
+
+        await tx
+            .update(ordersInCommerce)
+            .set({
+                ...(addressChanged
+                    ? {
+                          shippingAddress: change.address!,
+                          recipientName: change.address!.recipientName,
+                          recipientPhone: change.address!.recipientPhone,
+                      }
+                    : {}),
+                deliveryDate: nextDate,
+                updatedAt: now(),
+            })
+            .where(eq(ordersInCommerce.id, orderId));
+
+        await tx.insert(orderStatusHistoriesInCommerce).values({
+            orderId,
+            fromStatus: order.status,
+            toStatus: order.status,
+            changedBy: adminId,
+            reason: describeDeliveryChange({
+                reason: change.reason,
+                before: { address: currentAddress, deliveryDate: order.deliveryDate },
+                after: { address: nextAddress, deliveryDate: nextDate },
+            }),
+        });
+
+        return { status: 'OK' };
+    });
 }
 
 /** Đổi trạng thái đơn trong một transaction: khóa dòng đơn, kiểm tra bước hợp lệ, xử lý tồn, ghi lịch sử. */
