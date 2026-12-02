@@ -57,6 +57,11 @@ export function DesignCheckoutPage() {
 
   const handleSubmit = async (payload: CreateOrderPayload) => {
     const order = await createOrder.mutateAsync({ ...payload, designId, versionId })
+    // Đơn VNPay: chuyển thẳng sang cổng thanh toán. Chưa tạo được link thì vào chi tiết đơn để bấm "Thanh toán".
+    if (order.payment) {
+      window.location.assign(order.payment.paymentUrl)
+      return
+    }
     navigate(`/account/orders/${order.id}`, { replace: true, state: { justPlaced: true } })
   }
 

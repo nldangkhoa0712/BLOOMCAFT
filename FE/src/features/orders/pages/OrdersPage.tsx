@@ -72,6 +72,15 @@ function OrderCard({ order }: { order: OrderSummary }) {
           <Text color="primary.main" fontWeight="semibold">
             {formatVnd(order.totalAmount)}
           </Text>
+          {order.needsRefund ? (
+            <Text color="text.muted" fontSize="xs">
+              Đã thanh toán, đang chờ hoàn tiền
+            </Text>
+          ) : order.paymentMethod === 'VNPAY' && order.status === 'PENDING' && order.paymentStatus === 'UNPAID' ? (
+            <Text color="text.muted" fontSize="xs">
+              Chờ thanh toán VNPay
+            </Text>
+          ) : null}
         </Box>
       </HStack>
     </Box>

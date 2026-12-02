@@ -106,9 +106,9 @@ describe('orderService', () => {
     const requests: InternalAxiosRequestConfig[] = []
     const service = createOrderService(createClient({ data: detail, success: true }, requests))
 
-    await expect(service.create({ addressId: 'a', deliveryDate: '2026-12-01', saveAddress: false })).resolves.toEqual(
-      detail,
-    )
+    await expect(
+      service.create({ addressId: 'a', deliveryDate: '2026-12-01', paymentMethod: 'COD', saveAddress: false }),
+    ).resolves.toMatchObject({ ...detail, payment: null })
 
     const body = JSON.parse(String(requests[0]?.data))
     expect(requests[0]?.method).toBe('post')
@@ -158,6 +158,7 @@ describe('orderService', () => {
       addressId: 'a',
       deliveryDate: '2026-12-01',
       designId,
+      paymentMethod: 'COD',
       saveAddress: false,
       versionId,
     })
@@ -210,6 +211,7 @@ describe('orderService', () => {
       deliveryDate: '2026-12-01',
       id: orderId,
       itemCount: 1,
+      needsRefund: false,
       orderNumber: 'BC-261129-7K3F',
       paymentMethod: 'COD',
       paymentStatus: 'UNPAID',
@@ -265,10 +267,63 @@ describe('orderService', () => {
       ),
     )
 
-    const error = await service.create({ addressId: 'a', deliveryDate: '2026-12-01', saveAddress: false }).catch((e) => e)
+    const error = await service
+      .create({ addressId: 'a', deliveryDate: '2026-12-01', paymentMethod: 'COD', saveAddress: false })
+      .catch((e) => e)
 
     expect(error).toMatchObject({ code: 'INSUFFICIENT_STOCK', status: 409 })
     expect(parseStockIssues(error.details)).toEqual(issues)
+  })
+
+  it('đặt đơn VNPay gửi paymentMethod VNPAY và đọc được đường dẫn thanh toán', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const payment = {
+      expiresAt: '2026-11-29T03:15:00.000Z',
+      orderId,
+      paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=38000000',
+      txnRef: 'BC261129-7K3F-1',
+    }
+    const service = createOrderService(
+      createClient({ data: { ...detail, canPay: true, paymentMethod: 'VNPAY', payment }, success: true }, requests),
+    )
+
+    const order = await service.create({ addressId: 'a', deliveryDate: '2026-12-01', paymentMethod: 'VNPAY', saveAddress: false })
+
+    expect(JSON.parse(String(requests[0]?.data))).toMatchObject({ paymentMethod: 'VNPAY' })
+    expect(order.payment).toEqual(payment)
+  })
+
+  it('thanh toán lại gọi POST /pay của đơn và trả đường dẫn VNPay', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const link = {
+      expiresAt: '2026-11-29T03:15:00.000Z',
+      orderId,
+      paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?x=1',
+      txnRef: 'BC261129-7K3F-2',
+    }
+    const service = createOrderService(createClient({ data: link, success: true }, requests))
+
+    await expect(service.pay(orderId)).resolves.toEqual(link)
+    expect(requests[0]?.method).toBe('post')
+    expect(requests[0]?.url).toBe('/api/v1/orders/' + orderId + '/pay')
+  })
+
+  it('báo kết quả VNPay về BE kèm nguyên các tham số vnp_*', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const result = { orderId, orderNumber: 'BC-261129-7K3F', outcome: 'PAID' }
+    const service = createOrderService(createClient({ data: result, success: true }, requests))
+    const params = { vnp_Amount: '38000000', vnp_ResponseCode: '00', vnp_SecureHash: 'abc' }
+
+    await expect(service.confirmVnpayReturn(params)).resolves.toEqual(result)
+    expect(requests[0]?.url).toBe('/api/v1/payments/vnpay/confirm')
+    expect(JSON.parse(String(requests[0]?.data))).toEqual({ params })
+  })
+
+  it('từ chối kết quả thanh toán lạ', async () => {
+    const service = createOrderService(
+      createClient({ data: { orderId, orderNumber: 'X', outcome: 'LA' }, success: true }),
+    )
+    await expect(service.confirmVnpayReturn({})).rejects.toBeDefined()
   })
 
   it('từ chối trạng thái đơn lạ', async () => {

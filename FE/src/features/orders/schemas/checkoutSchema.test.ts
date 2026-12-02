@@ -75,8 +75,13 @@ describe('toCreateOrderPayload', () => {
     expect(toCreateOrderPayload(values({ saveAddress: true }))).toEqual({
       addressId: savedId,
       deliveryDate: range.min,
+      paymentMethod: 'COD',
       saveAddress: false,
     })
+  })
+
+  it('gửi phương thức thanh toán khách chọn', () => {
+    expect(toCreateOrderPayload(values({ paymentMethod: 'VNPAY' }))).toMatchObject({ paymentMethod: 'VNPAY' })
   })
 
   it('địa chỉ mới gửi nội dung đã chuẩn hóa và cờ lưu địa chỉ', () => {
@@ -95,6 +100,7 @@ describe('toCreateOrderPayload', () => {
       },
       deliveryDate: range.min,
       deliveryNote: 'Gọi trước 15 phút',
+      paymentMethod: 'COD',
       saveAddress: true,
     })
     expect(payload).not.toHaveProperty('addressId')

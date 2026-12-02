@@ -1,5 +1,4 @@
 import { Badge, Box, Checkbox, chakra, Field, Heading, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react'
-import { Check } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { FieldPath } from 'react-hook-form'
 import { Link } from 'react-router-dom'
@@ -33,6 +32,11 @@ const inputStyle = {
   _focusVisible: { borderColor: 'primary.main', outlineColor: 'primary.main' },
   _invalid: { borderColor: 'primary.main' },
 } as const
+
+const PAYMENT_CHOICES = [
+  { hint: 'Trả tiền mặt cho người giao hàng khi nhận hoa.', value: 'COD' },
+  { hint: 'Trả ngay bằng thẻ ATM nội địa, QR hoặc ví qua cổng VNPay. Cần thanh toán trong 15 phút.', value: 'VNPAY' },
+] as const
 
 interface CheckoutFormProps {
   addresses: Address[]
@@ -121,6 +125,8 @@ export function CheckoutForm({ addresses, blockedNotice, onSubmit, quote }: Chec
 
   const addressId = watch('addressId')
   const saveAddress = watch('saveAddress')
+  const paymentMethod = watch('paymentMethod')
+  const payOnline = paymentMethod === 'VNPAY'
   const isNewAddress = addressId === NEW_ADDRESS_VALUE
   const blocked = quote.cart.hasIssues || quote.cart.items.length === 0
   const freeShippingGap = amountToFreeShipping(quote.subtotal, quote.freeShippingThreshold)
@@ -309,24 +315,32 @@ export function CheckoutForm({ addresses, blockedNotice, onSubmit, quote }: Chec
             </Section>
 
             <Section step={3} title="Thanh toán">
-              <Box
-                alignItems="center"
-                bg="background.main"
-                borderColor="primary.main"
-                borderRadius="xl"
-                borderWidth="1px"
-                display="flex"
-                gap="3"
-                p="3"
-              >
-                <Check aria-hidden className="text-primary-main" size={18} />
-                <Text color="text.heading" fontWeight="semibold">
-                  {paymentMethodLabels.COD}
-                </Text>
-              </Box>
-              <Text color="text.muted" fontSize="sm" mt="2">
-                Hiện BloomCraft chỉ hỗ trợ thanh toán khi nhận hàng. Các hình thức khác sẽ sớm được bổ sung.
-              </Text>
+              <VStack align="stretch" aria-label="Chọn hình thức thanh toán" gap="3" role="radiogroup">
+                {PAYMENT_CHOICES.map((choice) => (
+                  <Box
+                    as="label"
+                    bg="background.main"
+                    borderColor={paymentMethod === choice.value ? 'primary.main' : 'border.default'}
+                    borderRadius="xl"
+                    borderWidth="1px"
+                    cursor="pointer"
+                    display="flex"
+                    gap="3"
+                    key={choice.value}
+                    p="3"
+                  >
+                    <RadioInput {...register('paymentMethod')} type="radio" value={choice.value} />
+                    <Box minW="0">
+                      <Text color="text.heading" fontWeight="semibold">
+                        {paymentMethodLabels[choice.value]}
+                      </Text>
+                      <Text color="text.muted" fontSize="sm" mt="0.5">
+                        {choice.hint}
+                      </Text>
+                    </Box>
+                  </Box>
+                ))}
+              </VStack>
 
               <Field.Root disabled mt="4">
                 <Field.Label color="text.body" fontWeight="semibold">
@@ -432,16 +446,18 @@ export function CheckoutForm({ addresses, blockedNotice, onSubmit, quote }: Chec
             <PrimaryButton
               disabled={blocked}
               loading={isSubmitting}
-              loadingText="Đang đặt hàng…"
+              loadingText={payOnline ? 'Đang chuyển tới VNPay…' : 'Đang đặt hàng…'}
               mt="5"
               size="lg"
               type="submit"
               w="full"
             >
-              Đặt hàng
+              {payOnline ? 'Đặt hàng và thanh toán' : 'Đặt hàng'}
             </PrimaryButton>
             <Text color="text.muted" fontSize="xs" mt="2" textAlign="center">
-              Bạn thanh toán khi nhận hàng. Giá và tồn kho được kiểm tra lại khi đặt.
+              {payOnline
+                ? 'Bạn sẽ được chuyển sang cổng VNPay và có 15 phút để thanh toán, quá hạn đơn tự huỷ. Giá và tồn kho được kiểm tra lại khi đặt.'
+                : 'Bạn thanh toán khi nhận hàng. Giá và tồn kho được kiểm tra lại khi đặt.'}
             </Text>
           </Box>
         </Box>

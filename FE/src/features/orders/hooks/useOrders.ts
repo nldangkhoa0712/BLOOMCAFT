@@ -51,7 +51,7 @@ export function useCreateDesignOrderMutation() {
       void queryClient.invalidateQueries({ queryKey: orderKeys.designQuote(payload.designId, payload.versionId) })
       void queryClient.invalidateQueries({ queryKey: designKeys.detail(payload.designId) })
     },
-    onSuccess: (order, payload) => {
+    onSuccess: ({ payment: _payment, ...order }, payload) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order)
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
       void queryClient.invalidateQueries({ queryKey: designKeys.detail(payload.designId) })
@@ -96,13 +96,39 @@ export function useCreateOrderMutation() {
       void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.quote() })
     },
-    onSuccess: (order) => {
+    onSuccess: ({ payment: _payment, ...order }) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order)
       // Không đụng tới báo giá để trang checkout không nhấp nháy "giỏ trống" trước khi chuyển trang.
       void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() })
       void queryClient.invalidateQueries({ queryKey: addressKeys.all })
       // Tồn khả dụng của sản phẩm đã thay đổi do giữ chỗ.
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
+    },
+  })
+}
+
+/** Tạo đường dẫn thanh toán VNPay (thanh toán lại); trả link để trang chuyển khách sang VNPay. */
+export function usePayOrderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (orderId: string) => orderService.pay(orderId),
+    onError: (_error, orderId) => {
+      // Đơn có thể đã quá hạn hoặc đã huỷ: tải lại để nút và trạng thái đúng.
+      void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) })
+    },
+  })
+}
+
+/** Báo kết quả VNPay (trang Return) về BE; xong thì làm mới đơn và tồn kho. */
+export function useConfirmVnpayReturnMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (params: Record<string, string>) => orderService.confirmVnpayReturn(params),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all })
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
     },
   })

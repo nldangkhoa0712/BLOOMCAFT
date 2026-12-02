@@ -34,6 +34,7 @@ export function createCheckoutSchema(range: { max: string; min: string }) {
           `Ngày giao phải từ ${formatDateOnly(range.min)} đến ${formatDateOnly(range.max)}`,
         ),
       deliveryNote: z.string().trim().max(500, 'Ghi chú không được vượt quá 500 ký tự'),
+      paymentMethod: z.enum(['COD', 'VNPAY']),
       saveAddress: z.boolean(),
     })
     .superRefine((values, context) => {
@@ -61,6 +62,7 @@ export function defaultCheckoutValues(options: {
     addressId: options.defaultAddressId,
     deliveryDate: options.deliveryDate,
     deliveryNote: '',
+    paymentMethod: 'COD',
     saveAddress: false,
   }
 }
@@ -69,6 +71,7 @@ export function toCreateOrderPayload(values: CheckoutFormValues): CreateOrderPay
   const note = values.deliveryNote.trim()
   const common = {
     deliveryDate: values.deliveryDate,
+    paymentMethod: values.paymentMethod,
     ...(note === '' ? {} : { deliveryNote: note }),
   }
 

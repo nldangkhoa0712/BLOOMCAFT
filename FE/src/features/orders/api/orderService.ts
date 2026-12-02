@@ -4,12 +4,15 @@ import { z } from 'zod'
 import { cartSchema } from '@/features/cart/api/cartService'
 import type {
   CheckoutQuote,
+  CreatedOrder,
   CreateDesignOrderPayload,
   CreateOrderPayload,
   DesignQuote,
   IngredientIssue,
   OrderDetail,
   OrderListResult,
+  PaymentConfirmation,
+  PaymentLink,
   StockIssue,
 } from '@/features/orders/types/order'
 import { apiClient } from '@/shared/api/client'
@@ -36,6 +39,7 @@ export const orderItemSchema = z.object({
 
 const orderSummarySchema = z.object({
   canCancel: z.boolean(),
+  needsRefund: z.boolean().default(false),
   createdAt: z.string(),
   deliveryDate: z.string(),
   id: z.string().uuid(),
@@ -48,8 +52,18 @@ const orderSummarySchema = z.object({
   totalAmount: z.string(),
 })
 
+const paymentLinkSchema = z.object({
+  expiresAt: z.string(),
+  orderId: z.string().uuid(),
+  paymentUrl: z.string().url(),
+  txnRef: z.string(),
+})
+
 const orderDetailSchema = z.object({
   canCancel: z.boolean(),
+  canPay: z.boolean().default(false),
+  needsRefund: z.boolean().default(false),
+  paymentExpiresAt: z.string().nullable().default(null),
   createdAt: z.string(),
   deliveryDate: z.string(),
   deliveryNote: z.string().nullable(),
@@ -98,6 +112,14 @@ const orderDetailSchema = z.object({
   status: orderStatusSchema,
   subtotal: z.string(),
   totalAmount: z.string(),
+})
+
+const createdOrderSchema = orderDetailSchema.extend({ payment: paymentLinkSchema.nullable().default(null) })
+
+const paymentConfirmationSchema = z.object({
+  orderId: z.string().uuid(),
+  orderNumber: z.string(),
+  outcome: z.enum(['FAILED', 'LATE_PAYMENT', 'PAID', 'PENDING_CONFIRMATION']),
 })
 
 const checkoutQuoteSchema = z.object({
@@ -158,6 +180,9 @@ const stockIssueSchema = z.object({
 const stockIssuesDetailsSchema = z.object({ items: z.array(stockIssueSchema) })
 
 const orderDetailResponseSchema = apiSuccessSchema(orderDetailSchema)
+const createdOrderResponseSchema = apiSuccessSchema(createdOrderSchema)
+const paymentLinkResponseSchema = apiSuccessSchema(paymentLinkSchema)
+const paymentConfirmationResponseSchema = apiSuccessSchema(paymentConfirmationSchema)
 const checkoutQuoteResponseSchema = apiSuccessSchema(checkoutQuoteSchema)
 const designQuoteResponseSchema = apiSuccessSchema(designQuoteSchema)
 const orderListResponseSchema = apiSuccessSchema(z.array(orderSummarySchema)).extend({ meta: paginationMetaSchema })
@@ -186,6 +211,7 @@ export function createOrderService(client: AxiosInstance) {
   }
 
   const parseDetail = (data: unknown): OrderDetail => orderDetailResponseSchema.parse(data).data
+  const parseCreated = (data: unknown): CreatedOrder => createdOrderResponseSchema.parse(data).data
 
   return {
     cancel: (orderId: string, reason?: string) =>
@@ -194,11 +220,24 @@ export function createOrderService(client: AxiosInstance) {
         parseDetail,
       ),
 
-    create: (payload: CreateOrderPayload) =>
-      run(() => client.post(ordersPath, { ...payload, paymentMethod: 'COD' }), parseDetail),
+    /** Gửi nguyên các tham số `vnp_*` trang Return nhận từ VNPay để BE kiểm tra chữ ký và xác nhận kết quả. */
+    confirmVnpayReturn: (params: Record<string, string>) =>
+      run(
+        () => client.post('/api/v1/payments/vnpay/confirm', { params }),
+        (data): PaymentConfirmation => paymentConfirmationResponseSchema.parse(data).data,
+      ),
+
+    create: (payload: CreateOrderPayload) => run(() => client.post(ordersPath, payload), parseCreated),
 
     createFromDesign: (payload: CreateDesignOrderPayload) =>
-      run(() => client.post(`${ordersPath}/from-design`, { ...payload, paymentMethod: 'COD' }), parseDetail),
+      run(() => client.post(`${ordersPath}/from-design`, payload), parseCreated),
+
+    /** Tạo (hoặc tạo lại) đường dẫn thanh toán VNPay cho đơn còn hạn. */
+    pay: (orderId: string) =>
+      run(
+        () => client.post(`${ordersPath}/${encodeURIComponent(orderId)}/pay`),
+        (data): PaymentLink => paymentLinkResponseSchema.parse(data).data,
+      ),
 
     getDesignQuote: (designId: string, versionId: string) =>
       run(

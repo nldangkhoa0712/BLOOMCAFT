@@ -37,6 +37,8 @@ export interface ShippingAddress {
 
 export interface OrderSummary {
   canCancel: boolean
+  /** Đơn đã huỷ nhưng khách đã trả tiền: chờ BloomCraft hoàn tiền. */
+  needsRefund: boolean
   createdAt: string
   deliveryDate: string
   id: string
@@ -70,8 +72,21 @@ export interface OrderJourney {
   unitNumber: number
 }
 
+/** Đường dẫn thanh toán VNPay của một lượt thanh toán. */
+export interface PaymentLink {
+  expiresAt: string
+  orderId: string
+  paymentUrl: string
+  txnRef: string
+}
+
 export interface OrderDetail {
+  /** Còn thanh toán (hoặc thanh toán lại) được qua VNPay. */
+  canPay: boolean
   canCancel: boolean
+  needsRefund: boolean
+  /** Hạn thanh toán; chỉ có khi canPay. */
+  paymentExpiresAt: string | null
   createdAt: string
   deliveryDate: string
   deliveryNote: string | null
@@ -91,6 +106,21 @@ export interface OrderDetail {
   status: OrderStatus
   subtotal: string
   totalAmount: string
+}
+
+/** Đơn vừa tạo; đơn VNPay kèm đường dẫn thanh toán (
+ull với COD hoặc khi chưa tạo được link). */
+export interface CreatedOrder extends OrderDetail {
+  payment: PaymentLink | null
+}
+
+/** Kết quả xác nhận thanh toán khi khách quay về từ VNPay. */
+export type PaymentConfirmOutcome = 'FAILED' | 'LATE_PAYMENT' | 'PAID' | 'PENDING_CONFIRMATION'
+
+export interface PaymentConfirmation {
+  orderId: string
+  orderNumber: string
+  outcome: PaymentConfirmOutcome
 }
 
 export interface OrderListResult {
@@ -116,6 +146,7 @@ export interface CreateOrderPayload {
   addressId?: string
   deliveryDate: string
   deliveryNote?: string
+  paymentMethod: Exclude<PaymentMethod, 'MOMO'>
   saveAddress: boolean
 }
 

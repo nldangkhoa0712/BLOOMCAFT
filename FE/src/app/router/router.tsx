@@ -32,6 +32,7 @@ import { CheckoutPage } from '@/features/orders/pages/CheckoutPage'
 import { DesignCheckoutPage } from '@/features/orders/pages/DesignCheckoutPage'
 import { OrderDetailPage } from '@/features/orders/pages/OrderDetailPage'
 import { OrdersPage } from '@/features/orders/pages/OrdersPage'
+import { VnpayReturnPage } from '@/features/orders/pages/VnpayReturnPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { ForgotPasswordPage } from '@/features/identity/pages/ForgotPasswordPage'
 import { LoginPage } from '@/features/identity/pages/LoginPage'
@@ -154,6 +155,10 @@ export const router = createBrowserRouter([
           {
             path: 'checkout',
             element: <CheckoutPage />,
+          },
+          {
+            path: 'payment/vnpay-return',
+            element: <VnpayReturnPage />,
           },
         ],
       },

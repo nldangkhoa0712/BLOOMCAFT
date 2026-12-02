@@ -10,11 +10,9 @@ import { CustomerJourneyTimeline } from '@/features/fulfillment/components/Custo
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
 import { useCancelOrderMutation, useOrderQuery } from '@/features/orders/hooks/useOrders'
-import {
-  orderStatusLabels,
-  paymentMethodLabels,
-  paymentStatusLabels,
-} from '@/features/orders/utils/orderStatus'
+import { OrderPaymentActions } from '@/features/orders/components/OrderPaymentActions'
+import { orderStatusLabels, paymentMethodLabels } from '@/features/orders/utils/orderStatus'
+import { paymentStatusText } from '@/features/orders/utils/payment'
 import { normalizeApiError } from '@/shared/api/errors'
 import { formatDateOnly, formatDateTime } from '@/shared/lib/formatDate'
 import { formatVnd } from '@/shared/lib/formatPrice'
@@ -105,7 +103,9 @@ export function OrderDetailPage() {
           <Box>
             <Text fontWeight="semibold">Đặt hàng thành công!</Text>
             <Text fontSize="sm">
-              Cảm ơn bạn. BloomCraft sẽ sớm xác nhận đơn hàng. Bạn thanh toán khi nhận hàng.
+              {order.paymentMethod === 'VNPAY'
+                ? 'Cảm ơn bạn. Hãy hoàn tất thanh toán VNPay trong 15 phút để BloomCraft xác nhận đơn hàng.'
+                : 'Cảm ơn bạn. BloomCraft sẽ sớm xác nhận đơn hàng. Bạn thanh toán khi nhận hàng.'}
             </Text>
           </Box>
         </Box>
@@ -282,7 +282,10 @@ export function OrderDetailPage() {
             </Heading>
             <Box display="grid" gap="3" mt="4">
               <InfoRow label="Hình thức" value={paymentMethodLabels[order.paymentMethod]} />
-              <InfoRow label="Trạng thái" value={paymentStatusLabels[order.paymentStatus]} />
+              <InfoRow label="Trạng thái" value={paymentStatusText(order)} />
+            </Box>
+            <Box mt="4">
+              <OrderPaymentActions order={order} />
             </Box>
             <Box borderColor="border.default" borderTopWidth="1px" mt="4" pt="4">
               <HStack justify="space-between">
