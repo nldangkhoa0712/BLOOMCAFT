@@ -250,7 +250,9 @@ export function AdminOrdersPage() {
                   <Table.Cell color="text.body" textAlign="end">
                     {formatVnd(order.totalAmount)}
                   </Table.Cell>
-                  <Table.Cell color="text.body">{paymentStatusLabels[order.paymentStatus]}</Table.Cell>
+                  <Table.Cell color={order.needsRefund ? 'primary.main' : 'text.body'} fontWeight={order.needsRefund ? 'semibold' : undefined}>
+                    {order.needsRefund ? 'Cần hoàn tiền' : paymentStatusLabels[order.paymentStatus]}
+                  </Table.Cell>
                   <Table.Cell>
                     <OrderStatusBadge status={order.status} />
                   </Table.Cell>

@@ -4,6 +4,7 @@ import { adminOrderService } from '@/features/admin/api/adminOrderService'
 import { adminOrderKeys } from '@/features/admin/hooks/adminOrderKeys'
 import type {
   AdminOrderListParams,
+  RefundOrderPayload,
   UpdateOrderDeliveryPayload,
   UpdateOrderStatusPayload,
 } from '@/features/admin/types/adminOrder'
@@ -36,6 +37,21 @@ export function useUpdateOrderDeliveryMutation(orderId: string) {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(orderId) })
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
       // Khách xem địa chỉ và ngày giao mới ở đơn của họ.
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all })
+    },
+    onSuccess: (order) => queryClient.setQueryData(adminOrderKeys.detail(orderId), order),
+  })
+}
+
+export function useRefundOrderMutation(orderId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: RefundOrderPayload) => adminOrderService.refund(orderId, payload),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(orderId) })
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
+      // Khách thấy trạng thái "Đã hoàn tiền" ở đơn của họ.
       void queryClient.invalidateQueries({ queryKey: orderKeys.all })
     },
     onSuccess: (order) => queryClient.setQueryData(adminOrderKeys.detail(orderId), order),

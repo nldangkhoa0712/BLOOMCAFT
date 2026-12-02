@@ -51,7 +51,10 @@ export function isDeliveryRangeInvalid(params: AdminOrderListParams): boolean {
   return Boolean(params.deliveryFrom && params.deliveryTo && params.deliveryFrom > params.deliveryTo)
 }
 
-/** Dòng lịch sử có trạng thái đầu bằng trạng thái cuối là ghi chú sửa thông tin giao, không phải đổi trạng thái. */
+/**
+ * Dòng lịch sử có trạng thái đầu bằng trạng thái cuối là ghi chú nội bộ (sửa thông tin giao, thanh toán, hoàn tiền),
+ * không phải đổi trạng thái.
+ */
 export function isDeliveryEditEntry(entry: AdminOrderHistoryEntry): boolean {
   return entry.fromStatus !== null && entry.fromStatus === entry.toStatus
 }

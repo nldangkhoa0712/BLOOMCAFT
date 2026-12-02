@@ -5,6 +5,7 @@ import type {
   AdminOrderDetail,
   AdminOrderListParams,
   AdminOrderListResult,
+  RefundOrderPayload,
   UpdateOrderDeliveryPayload,
   UpdateOrderStatusPayload,
 } from '@/features/admin/types/adminOrder'
@@ -27,6 +28,7 @@ const adminOrderSummarySchema = z.object({
   deliveryDate: z.string(),
   id: z.string().uuid(),
   itemCount: z.number().int().nonnegative(),
+  needsRefund: z.boolean().default(false),
   orderNumber: z.string(),
   paymentMethod: paymentMethodSchema,
   paymentStatus: paymentStatusSchema,
@@ -55,6 +57,7 @@ const adminOrderDetailSchema = z.object({
   ),
   id: z.string().uuid(),
   items: z.array(orderItemSchema),
+  needsRefund: z.boolean().default(false),
   orderNumber: z.string(),
   paymentMethod: paymentMethodSchema,
   paymentStatus: paymentStatusSchema,
@@ -101,6 +104,10 @@ export function createAdminOrderService(client: AxiosInstance) {
           return { meta: parsed.meta, orders: parsed.data }
         },
       ),
+
+    /** Xác nhận đã hoàn tiền thủ công cho đơn đã huỷ mà khách đã trả. */
+    refund: (orderId: string, payload: RefundOrderPayload) =>
+      run(() => client.post(`${adminOrdersPath}/${encodeURIComponent(orderId)}/refund`, payload), parseDetail),
 
     updateDelivery: (orderId: string, payload: UpdateOrderDeliveryPayload) =>
       run(() => client.patch(`${adminOrdersPath}/${encodeURIComponent(orderId)}/delivery`, payload), parseDetail),

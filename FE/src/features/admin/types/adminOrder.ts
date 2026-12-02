@@ -24,6 +24,8 @@ export interface AdminOrderSummary {
   deliveryDate: string
   id: string
   itemCount: number
+  /** Đơn đã huỷ nhưng khách đã trả tiền: cần hoàn tiền thủ công. */
+  needsRefund: boolean
   orderNumber: string
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
@@ -62,6 +64,8 @@ export interface AdminOrderDetail {
   history: AdminOrderHistoryEntry[]
   id: string
   items: OrderItem[]
+  /** Đơn đã huỷ nhưng khách đã trả tiền: admin hoàn tiền rồi bấm xác nhận. */
+  needsRefund: boolean
   orderNumber: string
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
@@ -90,6 +94,11 @@ export interface UpdateOrderDeliveryPayload {
   address?: UpdateOrderDeliveryAddress | undefined
   deliveryDate?: string | undefined
   reason: string
+}
+
+/** Xác nhận đã hoàn tiền thủ công; lý do (mã giao dịch hoàn, ghi chú) là tuỳ chọn. */
+export interface RefundOrderPayload {
+  reason?: string | undefined
 }
 
 export interface UpdateOrderStatusPayload {

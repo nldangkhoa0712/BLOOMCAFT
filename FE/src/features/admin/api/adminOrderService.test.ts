@@ -12,6 +12,7 @@ const summary = {
   deliveryDate: '2026-12-01',
   id: orderId,
   itemCount: 2,
+  needsRefund: false,
   orderNumber: 'BC-261129-7K3F',
   paymentMethod: 'COD',
   paymentStatus: 'UNPAID',
@@ -40,6 +41,7 @@ const detail = {
     { changedBy: null, createdAt: '2026-11-29T04:00:00.000Z', fromStatus: 'PENDING', reason: null, toStatus: 'CONFIRMED' },
   ],
   id: orderId,
+  needsRefund: false,
   items: [
     {
       designId: null,
@@ -141,6 +143,29 @@ describe('adminOrderService', () => {
     expect(requests[0]?.method).toBe('patch')
     expect(requests[0]?.url).toBe(`/api/v1/admin/orders/${orderId}/delivery`)
     expect(JSON.parse(String(requests[0]?.data))).toEqual({ deliveryDate: '2026-12-06', reason: 'Khách đổi lịch' })
+  })
+
+  it('xác nhận hoàn tiền dùng POST /refund, gửi lý do nếu có và đọc cờ cần hoàn tiền', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const refunded = { ...detail, needsRefund: true, paymentStatus: 'PAID', status: 'CANCELLED' }
+    const service = createAdminOrderService(createClient({ data: refunded, success: true }, requests))
+
+    const order = await service.refund(orderId, { reason: 'Hoàn qua chuyển khoản' })
+
+    expect(order.needsRefund).toBe(true)
+    expect(requests[0]?.method).toBe('post')
+    expect(requests[0]?.url).toBe(`/api/v1/admin/orders/${orderId}/refund`)
+    expect(JSON.parse(String(requests[0]?.data))).toEqual({ reason: 'Hoàn qua chuyển khoản' })
+
+    await service.refund(orderId, {})
+    expect(JSON.parse(String(requests[1]?.data))).toEqual({})
+  })
+
+  it('đơn thiếu cờ needsRefund (API cũ) mặc định không cần hoàn tiền', async () => {
+    const { needsRefund: _omitted, ...legacy } = detail
+    const service = createAdminOrderService(createClient({ data: legacy, success: true }))
+
+    await expect(service.get(orderId)).resolves.toMatchObject({ needsRefund: false })
   })
 
   it('chuyển lỗi ngày giao ngoài khoảng kèm khoảng hợp lệ', async () => {

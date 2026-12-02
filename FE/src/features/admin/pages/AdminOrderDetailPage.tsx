@@ -6,8 +6,10 @@ import { formatAddressLine } from '@/features/addresses/utils/formatAddress'
 import { CancelOrderDialog } from '@/features/admin/components/CancelOrderDialog'
 import { ConfirmDialog } from '@/features/admin/components/ConfirmDialog'
 import { EditOrderDeliveryDialog } from '@/features/admin/components/EditOrderDeliveryDialog'
+import { RefundOrderDialog } from '@/features/admin/components/RefundOrderDialog'
 import {
   useAdminOrderQuery,
+  useRefundOrderMutation,
   useUpdateOrderDeliveryMutation,
   useUpdateOrderStatusMutation,
 } from '@/features/admin/hooks/useAdminOrders'
@@ -19,7 +21,8 @@ import {
 import { ProductImagePlaceholder } from '@/features/catalog/components/ProductCard'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
-import { orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '@/features/orders/utils/orderStatus'
+import { orderStatusLabels, paymentMethodLabels } from '@/features/orders/utils/orderStatus'
+import { paymentStatusText } from '@/features/orders/utils/payment'
 import { normalizeApiError } from '@/shared/api/errors'
 import { formatDateOnly, formatDateTime } from '@/shared/lib/formatDate'
 import { formatVnd } from '@/shared/lib/formatPrice'
@@ -48,6 +51,8 @@ export function AdminOrderDetailPage() {
   const orderQuery = useAdminOrderQuery(orderId)
   const updateStatus = useUpdateOrderStatusMutation(orderId)
   const updateDelivery = useUpdateOrderDeliveryMutation(orderId)
+  const refund = useRefundOrderMutation(orderId)
+  const [confirmRefund, setConfirmRefund] = useState(false)
   const [confirmNext, setConfirmNext] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [editDelivery, setEditDelivery] = useState(false)
@@ -92,9 +97,12 @@ export function AdminOrderDetailPage() {
   const isCod = order.paymentMethod === 'COD'
   const shippingIsFree = Number(order.shippingFee) === 0
   const busy = updateStatus.isPending
+  // Đơn VNPay chưa trả tiền thì BE chặn xác nhận: ẩn nút và giải thích thay vì để bấm rồi báo lỗi.
+  const waitingForPayment = order.paymentMethod === 'VNPAY' && order.paymentStatus !== 'PAID' && next === 'CONFIRMED'
 
   function resetFeedback() {
     updateStatus.reset()
+    refund.reset()
     setNotice(null)
   }
 
@@ -139,6 +147,11 @@ export function AdminOrderDetailPage() {
       {updateStatus.error ? (
         <Box mb="4">
           <FormErrorAlert message={updateStatus.error.message} />
+        </Box>
+      ) : null}
+      {refund.error ? (
+        <Box mb="4">
+          <FormErrorAlert message={refund.error.message} />
         </Box>
       ) : null}
 
@@ -230,7 +243,7 @@ export function AdminOrderDetailPage() {
                 >
                   <Text color="text.heading" fontWeight="semibold">
                     {isDeliveryEditEntry(entry)
-                      ? `Sửa thông tin giao (${orderStatusLabels[entry.toStatus]})`
+                      ? `Ghi chú đơn hàng (${orderStatusLabels[entry.toStatus]})`
                       : `${entry.fromStatus ? `${orderStatusLabels[entry.fromStatus]} → ` : ''}${orderStatusLabels[entry.toStatus]}`}
                   </Text>
                   <Text color="text.muted" fontSize="sm">
@@ -258,7 +271,12 @@ export function AdminOrderDetailPage() {
               </Text>
             ) : (
               <Box display="grid" gap="3" mt="4">
-                {next && next !== 'CANCELLED' ? (
+                {waitingForPayment ? (
+                  <Text bg="background.secondary" borderRadius="lg" color="text.body" fontSize="sm" p="3" role="status">
+                    Đơn thanh toán VNPay, đang chờ khách thanh toán. Chỉ xác nhận được sau khi khách thanh toán thành
+                    công; quá 15 phút chưa trả thì đơn tự huỷ.
+                  </Text>
+                ) : next && next !== 'CANCELLED' ? (
                   <PrimaryButton
                     disabled={busy}
                     onClick={() => {
@@ -334,8 +352,31 @@ export function AdminOrderDetailPage() {
             </Heading>
             <Box display="grid" gap="3" mt="4">
               <InfoRow label="Hình thức" value={paymentMethodLabels[order.paymentMethod]} />
-              <InfoRow label="Trạng thái" value={paymentStatusLabels[order.paymentStatus]} />
+              <InfoRow label="Trạng thái" value={paymentStatusText(order)} />
             </Box>
+            {order.needsRefund ? (
+              <Box bg="accent.peach" borderRadius="lg" color="accent.onPeach" mt="4" p="3" role="status">
+                <Text fontSize="sm" fontWeight="semibold">
+                  Cần hoàn tiền cho khách
+                </Text>
+                <Text fontSize="sm" mt="1">
+                  Đơn đã huỷ nhưng khách đã thanh toán {formatVnd(order.totalAmount)}. Hoàn tiền cho khách rồi xác nhận
+                  tại đây.
+                </Text>
+                <PrimaryButton
+                  disabled={refund.isPending}
+                  mt="3"
+                  onClick={() => {
+                    resetFeedback()
+                    setConfirmRefund(true)
+                  }}
+                  size="sm"
+                  w="full"
+                >
+                  Xác nhận đã hoàn tiền
+                </PrimaryButton>
+              </Box>
+            ) : null}
             <Box borderColor="border.default" borderTopWidth="1px" mt="4" pt="4">
               <HStack justify="space-between">
                 <Text color="text.body">Tạm tính</Text>
@@ -386,6 +427,22 @@ export function AdminOrderDetailPage() {
           }}
           open={editDelivery}
           order={order}
+        />
+      ) : null}
+
+      {order.needsRefund ? (
+        <RefundOrderDialog
+          loading={refund.isPending}
+          onCancel={() => setConfirmRefund(false)}
+          onConfirm={(reason) =>
+            refund.mutate(reason === '' ? {} : { reason }, {
+              onSettled: () => setConfirmRefund(false),
+              onSuccess: () => setNotice(`Đã ghi nhận hoàn tiền cho đơn ${order.orderNumber}.`),
+            })
+          }
+          open={confirmRefund}
+          orderNumber={order.orderNumber}
+          totalAmount={order.totalAmount}
         />
       ) : null}
 
