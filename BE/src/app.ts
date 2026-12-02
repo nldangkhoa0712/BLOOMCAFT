@@ -18,6 +18,7 @@ import { designRoutes } from './modules/designs/designs.routes';
 import { adminJourneyRoutes, floristJourneyRoutes } from './modules/fulfillment/fulfillment.routes';
 import { identityRoutes } from './modules/identity/identity.routes';
 import { orderRoutes } from './modules/orders/orders.routes';
+import { paymentRoutes } from './modules/payments/payments.routes';
 
 const env = getEnv();
 const app: Application = express();
@@ -43,6 +44,7 @@ app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/addresses', addressRoutes);
 app.use('/api/v1/orders', orderRoutes);
+app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/designs', designRoutes);
 app.use('/api/v1/banners', bannerPublicRoutes);
 app.use('/api/v1/admin/banners', bannerAdminRoutes);

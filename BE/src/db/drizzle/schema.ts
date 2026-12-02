@@ -525,6 +525,38 @@ export const orderStatusHistoriesInCommerce = commerce.table("order_status_histo
 	check("order_status_histories_to_status_check", sql`(to_status)::text = ANY ((ARRAY['PENDING'::character varying, 'CONFIRMED'::character varying, 'PROCESSING'::character varying, 'SHIPPING'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])`),
 ]);
 
+export const paymentTransactionsInCommerce = commerce.table("payment_transactions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	orderId: uuid("order_id").notNull(),
+	provider: varchar({ length: 20 }).notNull(),
+	attempt: integer().notNull(),
+	txnRef: varchar("txn_ref", { length: 100 }).notNull(),
+	amount: numeric({ precision: 14, scale:  2 }).notNull(),
+	status: varchar({ length: 20 }).default('PENDING').notNull(),
+	gatewayTxnNo: varchar("gateway_txn_no", { length: 50 }),
+	responseCode: varchar("response_code", { length: 10 }),
+	bankCode: varchar("bank_code", { length: 20 }),
+	paidAt: timestamp("paid_at", { precision: 3, withTimezone: true, mode: 'string' }),
+	expiresAt: timestamp("expires_at", { precision: 3, withTimezone: true, mode: 'string' }).notNull(),
+	rawPayload: jsonb("raw_payload"),
+	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("ux_payment_transactions_order_pending").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")).where(sql`status = 'PENDING'`),
+	index("ix_payment_transactions_pending_expiry").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`status = 'PENDING'`),
+	foreignKey({
+			columns: [table.orderId],
+			foreignColumns: [ordersInCommerce.id],
+			name: "payment_transactions_order_id_fkey"
+		}).onDelete("restrict"),
+	unique("payment_transactions_txn_ref_key").on(table.txnRef),
+	unique("payment_transactions_order_attempt_key").on(table.orderId, table.attempt),
+	check("payment_transactions_provider_check", sql`(provider)::text = ANY ((ARRAY['VNPAY'::character varying])::text[])`),
+	check("payment_transactions_status_check", sql`(status)::text = ANY ((ARRAY['PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'EXPIRED'::character varying, 'SUPERSEDED'::character varying])::text[])`),
+	check("payment_transactions_amount_check", sql`amount > (0)::numeric`),
+	check("payment_transactions_attempt_check", sql`attempt >= 1`),
+]);
+
 export const inventoryTransactionsInInventory = inventory.table("inventory_transactions", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	ingredientId: uuid("ingredient_id"),

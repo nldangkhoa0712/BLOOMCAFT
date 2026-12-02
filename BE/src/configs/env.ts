@@ -47,6 +47,14 @@ const envSchema = z.object({
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(45_000),
     /** Số lượt tạo hoặc tạo lại thiết kế tối đa mỗi người mỗi giờ. */
     DESIGN_GENERATION_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+    /** Thanh toán VNPay (sandbox). Thiếu một trong ba biến đầu thì VNPay báo "chưa cấu hình", COD vẫn chạy. */
+    VNPAY_TMN_CODE: z.string().min(1).optional(),
+    VNPAY_HASH_SECRET: z.string().min(1).optional(),
+    VNPAY_URL: z.string().url().optional(),
+    /** API hỏi kết quả giao dịch; mặc định suy ra từ `VNPAY_URL`. */
+    VNPAY_API_URL: z.string().url().optional(),
+    /** Trang FE VNPay đưa khách về sau khi trả tiền; mặc định `${CORS_ORIGIN}/payment/vnpay-return`. */
+    VNPAY_RETURN_URL: z.string().url().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

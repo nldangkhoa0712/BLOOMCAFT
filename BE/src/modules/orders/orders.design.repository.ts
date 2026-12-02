@@ -21,7 +21,12 @@ import {
     type DesignOrderLine,
     type IngredientIssue,
 } from './orders.design.rules';
-import { insertOrderRow, resolveShippingSnapshot, type AddressSource } from './orders.repository';
+import {
+    insertOrderRow,
+    resolveShippingSnapshot,
+    type AddressSource,
+    type PaymentMethod,
+} from './orders.repository';
 import { computeTotals, toMinor } from './orders.rules';
 
 const now = (): string => new Date().toISOString();
@@ -161,6 +166,7 @@ export interface CreateDesignOrderParams {
     address: AddressSource;
     deliveryDate: string;
     deliveryNote: string | null;
+    paymentMethod: PaymentMethod;
     now: Date;
 }
 
@@ -198,6 +204,7 @@ export async function createDesignOrder(params: CreateDesignOrderParams): Promis
             deliveryDate: params.deliveryDate,
             deliveryNote: params.deliveryNote,
             totals: computeTotals(toMinor(data.price)),
+            paymentMethod: params.paymentMethod,
             now: params.now,
         });
         if (!order) return { status: 'ORDER_NUMBER_EXHAUSTED' };

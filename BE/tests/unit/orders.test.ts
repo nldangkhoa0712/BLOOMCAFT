@@ -211,8 +211,9 @@ describe('validate dữ liệu đặt hàng', () => {
         expect(createOrderSchema.safeParse({ ...validBody, deliveryDate }).success).toBe(false);
     });
 
-    it('chỉ nhận COD và từ chối field lạ (không cho client gửi giá)', () => {
-        expect(createOrderSchema.safeParse({ ...validBody, paymentMethod: 'VNPAY' }).success).toBe(false);
+    it('chỉ nhận COD hoặc VNPAY và từ chối field lạ (không cho client gửi giá)', () => {
+        expect(createOrderSchema.safeParse({ ...validBody, paymentMethod: 'VNPAY' }).success).toBe(true);
+        expect(createOrderSchema.safeParse({ ...validBody, paymentMethod: 'MOMO' }).success).toBe(false);
         expect(createOrderSchema.safeParse({ ...validBody, totalAmount: 1 }).success).toBe(false);
         expect(createOrderSchema.safeParse({ ...validBody, shippingFee: 0 }).success).toBe(false);
     });
@@ -248,6 +249,7 @@ describe('tạo đơn hàng', () => {
             address: { kind: 'new', value: input.address, save: false },
             deliveryDate: '2026-12-01',
             deliveryNote: null,
+            paymentMethod: 'COD',
             now: NOW,
         });
     });

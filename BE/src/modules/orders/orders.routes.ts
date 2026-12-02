@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.middleware';
 import { asyncHandler } from '../../utils/async-handler';
+import { createPaymentLink } from '../payments/payments.controller';
 import * as controller from './orders.controller';
 import {
     cancelOrderSchema,
@@ -23,6 +24,7 @@ orderRoutes.post('/from-design', validateBody(createDesignOrderSchema), asyncHan
 orderRoutes.get('/', validateQuery(listOrdersQuerySchema), asyncHandler(controller.listOrders));
 orderRoutes.post('/', validateBody(createOrderSchema), asyncHandler(controller.createOrder));
 orderRoutes.get('/:orderId', validateParams(orderParamsSchema), asyncHandler(controller.getOrder));
+orderRoutes.post('/:orderId/pay', validateParams(orderParamsSchema), asyncHandler(createPaymentLink));
 orderRoutes.post(
     '/:orderId/cancel',
     validateParams(orderParamsSchema),

@@ -16,7 +16,7 @@ export const createOrderSchema = z
         saveAddress: z.boolean().default(false),
         deliveryDate: isoDateSchema,
         deliveryNote: z.string().trim().max(500).optional(),
-        paymentMethod: z.literal('COD').default('COD'),
+        paymentMethod: z.enum(['COD', 'VNPAY']).default('COD'),
     })
     .strict()
     .refine((value) => (value.addressId === undefined) !== (value.address === undefined), {
@@ -34,7 +34,7 @@ export const createDesignOrderSchema = z
         saveAddress: z.boolean().default(false),
         deliveryDate: isoDateSchema,
         deliveryNote: z.string().trim().max(500).optional(),
-        paymentMethod: z.literal('COD').default('COD'),
+        paymentMethod: z.enum(['COD', 'VNPAY']).default('COD'),
     })
     .strict()
     .refine((value) => (value.addressId === undefined) !== (value.address === undefined), {

@@ -1,6 +1,7 @@
 import type { PaginationMeta } from '../../utils/api-response';
 import { ApiError } from '../../utils/api-error';
 import * as cartRepository from '../cart/cart.repository';
+import { createPaymentLink, requireVnpayConfig, type PaymentLinkView } from '../payments/payments.service';
 import { findCustomerJourneys, type CustomerJourneyRow } from '../fulfillment/fulfillment.repository';
 import { buildCartView, type CartView } from '../cart/cart.service';
 import * as designOrderRepository from './orders.design.repository';
@@ -208,11 +209,34 @@ export async function listOrders(
     };
 }
 
+/** Đơn vừa tạo; đơn VNPay kèm đường dẫn thanh toán (`null` nếu COD hoặc chưa tạo được link, khách thanh toán lại từ chi tiết đơn). */
+export interface CreatedOrderView extends OrderDetailView {
+    payment: PaymentLinkView | null;
+}
+
+async function withPaymentLink(
+    userId: string,
+    orderId: string,
+    view: OrderDetailView,
+    method: repository.PaymentMethod,
+    ipAddress: string | undefined,
+    now: Date,
+): Promise<CreatedOrderView> {
+    if (method !== 'VNPAY') return { ...view, payment: null };
+    try {
+        return { ...view, payment: await createPaymentLink(userId, orderId, ipAddress, now) };
+    } catch {
+        return { ...view, payment: null };
+    }
+}
+
 export async function createOrder(
     userId: string,
     input: CreateOrderInput,
     now: Date = new Date(),
-): Promise<OrderDetailView> {
+    ipAddress?: string,
+): Promise<CreatedOrderView> {
+    if (input.paymentMethod === 'VNPAY') requireVnpayConfig();
     if (!isDeliveryDateAllowed(input.deliveryDate, now)) {
         const range = deliveryDateRange(now);
         throw new ApiError(
@@ -233,12 +257,13 @@ export async function createOrder(
         address,
         deliveryDate: input.deliveryDate,
         deliveryNote: input.deliveryNote ?? null,
+        paymentMethod: input.paymentMethod,
         now,
     });
 
     switch (result.status) {
         case 'OK':
-            return getOrder(userId, result.orderId);
+            return withPaymentLink(userId, result.orderId, await getOrder(userId, result.orderId), input.paymentMethod, ipAddress, now);
         case 'CART_EMPTY':
             throw new ApiError(422, 'CART_EMPTY', 'Giỏ hàng đang trống');
         case 'ADDRESS_NOT_FOUND':
@@ -307,7 +332,9 @@ export async function createDesignOrder(
     userId: string,
     input: CreateDesignOrderInput,
     now: Date = new Date(),
-): Promise<OrderDetailView> {
+    ipAddress?: string,
+): Promise<CreatedOrderView> {
+    if (input.paymentMethod === 'VNPAY') requireVnpayConfig();
     if (!isDeliveryDateAllowed(input.deliveryDate, now)) {
         const range = deliveryDateRange(now);
         throw new ApiError(
@@ -330,12 +357,13 @@ export async function createDesignOrder(
         address,
         deliveryDate: input.deliveryDate,
         deliveryNote: input.deliveryNote ?? null,
+        paymentMethod: input.paymentMethod,
         now,
     });
 
     switch (result.status) {
         case 'OK':
-            return getOrder(userId, result.orderId);
+            return withPaymentLink(userId, result.orderId, await getOrder(userId, result.orderId), input.paymentMethod, ipAddress, now);
         case 'ADDRESS_NOT_FOUND':
             throw new ApiError(404, 'ADDRESS_NOT_FOUND', 'Không tìm thấy địa chỉ');
         case 'ALREADY_ORDERED':

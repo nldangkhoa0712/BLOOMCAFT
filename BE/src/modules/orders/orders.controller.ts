@@ -26,7 +26,7 @@ export async function getOrder(request: Request, response: Response): Promise<Re
 }
 
 export async function createOrder(request: Request, response: Response): Promise<Response> {
-    return sendSuccess(response, await service.createOrder(userIdOf(request), request.body as CreateOrderInput), {
+    return sendSuccess(response, await service.createOrder(userIdOf(request), request.body as CreateOrderInput, new Date(), request.ip), {
         statusCode: 201,
     });
 }
@@ -38,7 +38,7 @@ export async function getDesignQuote(request: Request, response: Response): Prom
 export async function createDesignOrder(request: Request, response: Response): Promise<Response> {
     return sendSuccess(
         response,
-        await service.createDesignOrder(userIdOf(request), request.body as CreateDesignOrderInput),
+        await service.createDesignOrder(userIdOf(request), request.body as CreateDesignOrderInput, new Date(), request.ip),
         { statusCode: 201 },
     );
 }

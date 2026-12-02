@@ -43,11 +43,14 @@ export type AddressSource =
     | { kind: 'saved'; addressId: string }
     | { kind: 'new'; value: AddressFields; save: boolean };
 
+export type PaymentMethod = 'COD' | 'VNPAY';
+
 export interface CreateOrderParams {
     userId: string;
     address: AddressSource;
     deliveryDate: string;
     deliveryNote: string | null;
+    paymentMethod: PaymentMethod;
     now: Date;
 }
 
@@ -95,6 +98,7 @@ export async function insertOrderRow(
         deliveryDate: string;
         deliveryNote: string | null;
         totals: ReturnType<typeof computeTotals>;
+        paymentMethod: PaymentMethod;
         now: Date;
     },
 ): Promise<{ id: string } | null> {
@@ -116,7 +120,7 @@ export async function insertOrderRow(
                         shippingFee: input.totals.shippingFee,
                         discountAmount: input.totals.discountAmount,
                         totalAmount: input.totals.totalAmount,
-                        paymentMethod: 'COD',
+                        paymentMethod: input.paymentMethod,
                         paymentStatus: 'UNPAID',
                         status: 'PENDING',
                     })
@@ -208,6 +212,7 @@ export async function createOrder(params: CreateOrderParams): Promise<CreateOrde
             deliveryDate: params.deliveryDate,
             deliveryNote: params.deliveryNote,
             totals,
+            paymentMethod: params.paymentMethod,
             now: params.now,
         });
         if (!order) return { status: 'ORDER_NUMBER_EXHAUSTED' };
