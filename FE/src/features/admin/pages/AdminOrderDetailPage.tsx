@@ -1,12 +1,21 @@
-import { Badge, Box, Button, Heading, HStack, Text } from '@chakra-ui/react'
+import { Box, Button, Heading, HStack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { formatAddressLine } from '@/features/addresses/utils/formatAddress'
 import { CancelOrderDialog } from '@/features/admin/components/CancelOrderDialog'
 import { ConfirmDialog } from '@/features/admin/components/ConfirmDialog'
-import { useAdminOrderQuery, useUpdateOrderStatusMutation } from '@/features/admin/hooks/useAdminOrders'
-import { orderActionDescription, orderActionLabels } from '@/features/admin/utils/adminOrderHelpers'
+import { EditOrderDeliveryDialog } from '@/features/admin/components/EditOrderDeliveryDialog'
+import {
+  useAdminOrderQuery,
+  useUpdateOrderDeliveryMutation,
+  useUpdateOrderStatusMutation,
+} from '@/features/admin/hooks/useAdminOrders'
+import {
+  isDeliveryEditEntry,
+  orderActionDescription,
+  orderActionLabels,
+} from '@/features/admin/utils/adminOrderHelpers'
 import { ProductImagePlaceholder } from '@/features/catalog/components/ProductCard'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
@@ -38,8 +47,10 @@ export function AdminOrderDetailPage() {
   const { orderId = '' } = useParams()
   const orderQuery = useAdminOrderQuery(orderId)
   const updateStatus = useUpdateOrderStatusMutation(orderId)
+  const updateDelivery = useUpdateOrderDeliveryMutation(orderId)
   const [confirmNext, setConfirmNext] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [editDelivery, setEditDelivery] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   if (orderQuery.isPending) {
@@ -218,15 +229,16 @@ export function AdminOrderDetailPage() {
                   pl="4"
                 >
                   <Text color="text.heading" fontWeight="semibold">
-                    {entry.fromStatus ? `${orderStatusLabels[entry.fromStatus]} → ` : ''}
-                    {orderStatusLabels[entry.toStatus]}
+                    {isDeliveryEditEntry(entry)
+                      ? `Sửa thông tin giao (${orderStatusLabels[entry.toStatus]})`
+                      : `${entry.fromStatus ? `${orderStatusLabels[entry.fromStatus]} → ` : ''}${orderStatusLabels[entry.toStatus]}`}
                   </Text>
                   <Text color="text.muted" fontSize="sm">
                     {formatDateTime(entry.createdAt)} · {entry.changedBy ? entry.changedBy.fullName : 'Hệ thống'}
                   </Text>
                   {entry.reason ? (
                     <Text color="text.body" fontSize="sm">
-                      Lý do: {entry.reason}
+                      {isDeliveryEditEntry(entry) ? entry.reason : `Lý do: ${entry.reason}`}
                     </Text>
                   ) : null}
                 </Box>
@@ -293,33 +305,27 @@ export function AdminOrderDetailPage() {
               <InfoRow label="Ngày giao" value={formatDateOnly(order.deliveryDate)} />
               {order.deliveryNote ? <InfoRow label="Ghi chú" value={order.deliveryNote} /> : null}
             </Box>
-            <Button
-              aria-describedby="admin-order-edit-soon"
-              borderColor="border.default"
-              color="text.muted"
-              disabled
-              mt="4"
-              size="sm"
-              variant="outline"
-              w="full"
-            >
-              Sửa địa chỉ / ngày giao
-            </Button>
-            <HStack gap="2" id="admin-order-edit-soon" mt="2">
-              <Badge
-                bg="accent.peach"
-                borderColor="accent.peach"
-                borderRadius="full"
-                borderWidth="1px"
-                color="accent.onPeach"
-                px="2"
+            {order.canEditDelivery ? (
+              <Button
+                borderColor="border.default"
+                color="text.body"
+                mt="4"
+                onClick={() => {
+                  resetFeedback()
+                  setEditDelivery(true)
+                }}
+                size="sm"
+                variant="outline"
+                w="full"
+                _hover={{ bg: 'primary.soft', color: 'primary.onSoft' }}
               >
-                Coming soon
-              </Badge>
-              <Text color="text.muted" fontSize="xs">
-                Chưa hỗ trợ sửa thông tin giao hàng của đơn đã tạo.
+                Sửa địa chỉ / ngày giao
+              </Button>
+            ) : (
+              <Text color="text.muted" fontSize="xs" mt="4">
+                Không thể sửa địa chỉ hoặc ngày giao khi đơn đã giao, hoàn thành hoặc đã huỷ.
               </Text>
-            </HStack>
+            )}
           </Box>
 
           <Box {...cardProps} aria-labelledby="admin-order-payment" as="section" p="5">
@@ -367,6 +373,19 @@ export function AdminOrderDetailPage() {
           onConfirm={() => submitStatus({ status: next }, `Đơn ${order.orderNumber} đã chuyển sang bước tiếp theo.`)}
           open={confirmNext}
           title={`${orderActionLabels[next]} cho đơn ${order.orderNumber}?`}
+        />
+      ) : null}
+
+      {order.canEditDelivery ? (
+        <EditOrderDeliveryDialog
+          onClose={() => setEditDelivery(false)}
+          onSubmit={async (payload) => {
+            await updateDelivery.mutateAsync(payload)
+            setEditDelivery(false)
+            setNotice(`Đã cập nhật thông tin giao của đơn ${order.orderNumber}.`)
+          }}
+          open={editDelivery}
+          order={order}
         />
       ) : null}
 

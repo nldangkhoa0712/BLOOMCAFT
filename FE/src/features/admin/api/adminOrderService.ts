@@ -5,6 +5,7 @@ import type {
   AdminOrderDetail,
   AdminOrderListParams,
   AdminOrderListResult,
+  UpdateOrderDeliveryPayload,
   UpdateOrderStatusPayload,
 } from '@/features/admin/types/adminOrder'
 import {
@@ -36,9 +37,11 @@ const adminOrderSummarySchema = z.object({
 })
 
 const adminOrderDetailSchema = z.object({
+  canEditDelivery: z.boolean(),
   createdAt: z.string(),
   customer: z.object({ email: z.string(), fullName: z.string(), id: z.string().uuid() }),
   deliveryDate: z.string(),
+  deliveryDateRange: z.object({ max: z.string(), min: z.string() }),
   deliveryNote: z.string().nullable(),
   discountAmount: z.string(),
   history: z.array(
@@ -98,6 +101,9 @@ export function createAdminOrderService(client: AxiosInstance) {
           return { meta: parsed.meta, orders: parsed.data }
         },
       ),
+
+    updateDelivery: (orderId: string, payload: UpdateOrderDeliveryPayload) =>
+      run(() => client.patch(`${adminOrdersPath}/${encodeURIComponent(orderId)}/delivery`, payload), parseDetail),
 
     updateStatus: (orderId: string, payload: UpdateOrderStatusPayload) =>
       run(() => client.patch(`${adminOrdersPath}/${encodeURIComponent(orderId)}/status`, payload), parseDetail),

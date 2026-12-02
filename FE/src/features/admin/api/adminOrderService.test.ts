@@ -22,9 +22,11 @@ const summary = {
 }
 
 const detail = {
+  canEditDelivery: true,
   createdAt: '2026-11-29T03:00:00.000Z',
   customer: { email: 'a@example.com', fullName: 'Nguyễn Văn A', id: userId },
   deliveryDate: '2026-12-01',
+  deliveryDateRange: { max: '2026-12-31', min: '2026-11-30' },
   deliveryNote: null,
   discountAmount: '0.00',
   history: [
@@ -128,6 +130,47 @@ describe('adminOrderService', () => {
     ])
     expect(JSON.parse(String(requests[0]?.data))).toEqual({ status: 'CONFIRMED' })
     expect(JSON.parse(String(requests[1]?.data))).toEqual({ reason: 'Hết hoa', status: 'CANCELLED' })
+  })
+
+  it('sửa thông tin giao dùng PATCH /delivery và chỉ gửi phần được truyền', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const service = createAdminOrderService(createClient({ data: detail, success: true }, requests))
+
+    await service.updateDelivery(orderId, { deliveryDate: '2026-12-06', reason: 'Khách đổi lịch' })
+
+    expect(requests[0]?.method).toBe('patch')
+    expect(requests[0]?.url).toBe(`/api/v1/admin/orders/${orderId}/delivery`)
+    expect(JSON.parse(String(requests[0]?.data))).toEqual({ deliveryDate: '2026-12-06', reason: 'Khách đổi lịch' })
+  })
+
+  it('chuyển lỗi ngày giao ngoài khoảng kèm khoảng hợp lệ', async () => {
+    const service = createAdminOrderService(
+      createClient(
+        {
+          error: {
+            code: 'INVALID_DELIVERY_DATE',
+            details: { maxDeliveryDate: '2026-12-31', minDeliveryDate: '2026-11-30' },
+            message: 'Ngày giao phải từ ngày mai',
+          },
+          success: false,
+        },
+        [],
+        422,
+      ),
+    )
+
+    await expect(service.updateDelivery(orderId, { deliveryDate: '2026-11-01', reason: 'Thử' })).rejects.toMatchObject({
+      code: 'INVALID_DELIVERY_DATE',
+      details: { minDeliveryDate: '2026-11-30' },
+      status: 422,
+    })
+  })
+
+  it('từ chối chi tiết thiếu thông tin sửa giao', async () => {
+    const { canEditDelivery: _unused, ...incomplete } = detail
+    const service = createAdminOrderService(createClient({ data: incomplete, success: true }))
+
+    await expect(service.get(orderId)).rejects.toBeDefined()
   })
 
   it('chuyển lỗi bước không hợp lệ thành AppApiError kèm details', async () => {

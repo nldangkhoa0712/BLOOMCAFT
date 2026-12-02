@@ -1,4 +1,8 @@
-import type { AdminOrderListParams, AdminTargetStatus } from '@/features/admin/types/adminOrder'
+import type {
+  AdminOrderHistoryEntry,
+  AdminOrderListParams,
+  AdminTargetStatus,
+} from '@/features/admin/types/adminOrder'
 import type { OrderStatus, PaymentStatus } from '@/features/orders/types/order'
 
 export const ADMIN_ORDERS_PAGE_SIZE = 20
@@ -45,6 +49,11 @@ export function hasOrderFilters(params: AdminOrderListParams): boolean {
 /** Khoảng ngày giao bị ngược (từ sau đến): BE sẽ từ chối, nên chặn ở UI. */
 export function isDeliveryRangeInvalid(params: AdminOrderListParams): boolean {
   return Boolean(params.deliveryFrom && params.deliveryTo && params.deliveryFrom > params.deliveryTo)
+}
+
+/** Dòng lịch sử có trạng thái đầu bằng trạng thái cuối là ghi chú sửa thông tin giao, không phải đổi trạng thái. */
+export function isDeliveryEditEntry(entry: AdminOrderHistoryEntry): boolean {
+  return entry.fromStatus !== null && entry.fromStatus === entry.toStatus
 }
 
 export const orderActionLabels: Record<Exclude<AdminTargetStatus, 'CANCELLED'>, string> = {

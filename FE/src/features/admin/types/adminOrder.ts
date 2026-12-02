@@ -50,9 +50,13 @@ export interface AdminOrderHistoryEntry {
 }
 
 export interface AdminOrderDetail {
+  /** Được sửa địa chỉ hoặc ngày giao (đơn chưa giao). */
+  canEditDelivery: boolean
   createdAt: string
   customer: { email: string; fullName: string; id: string }
   deliveryDate: string
+  /** Khoảng ngày giao hợp lệ khi đổi ngày, do server quyết định. */
+  deliveryDateRange: { max: string; min: string }
   deliveryNote: string | null
   discountAmount: string
   history: AdminOrderHistoryEntry[]
@@ -70,6 +74,22 @@ export interface AdminOrderDetail {
   totalAmount: string
   /** Thao tác đang được phép với đơn: bước kế tiếp (nếu có) và có huỷ được không. */
   transitions: { canCancel: boolean; next: AdminTargetStatus | null }
+}
+
+/** Địa chỉ giao gửi lên khi sửa đơn: không có nhãn vì đơn không dùng nhãn của sổ địa chỉ. */
+export interface UpdateOrderDeliveryAddress {
+  addressLine: string
+  province: string
+  recipientName: string
+  recipientPhone: string
+  ward: string | null
+}
+
+/** Sửa địa chỉ và/hoặc ngày giao; chỉ gửi phần thật sự thay đổi, lý do bắt buộc. */
+export interface UpdateOrderDeliveryPayload {
+  address?: UpdateOrderDeliveryAddress | undefined
+  deliveryDate?: string | undefined
+  reason: string
 }
 
 export interface UpdateOrderStatusPayload {

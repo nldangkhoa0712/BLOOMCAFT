@@ -2,7 +2,11 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { adminOrderService } from '@/features/admin/api/adminOrderService'
 import { adminOrderKeys } from '@/features/admin/hooks/adminOrderKeys'
-import type { AdminOrderListParams, UpdateOrderStatusPayload } from '@/features/admin/types/adminOrder'
+import type {
+  AdminOrderListParams,
+  UpdateOrderDeliveryPayload,
+  UpdateOrderStatusPayload,
+} from '@/features/admin/types/adminOrder'
 import { catalogKeys } from '@/features/catalog/hooks/catalogKeys'
 import { orderKeys } from '@/features/orders/hooks/orderKeys'
 
@@ -19,6 +23,22 @@ export function useAdminOrderQuery(orderId: string) {
     enabled: orderId !== '',
     queryFn: () => adminOrderService.get(orderId),
     queryKey: adminOrderKeys.detail(orderId),
+  })
+}
+
+export function useUpdateOrderDeliveryMutation(orderId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: UpdateOrderDeliveryPayload) => adminOrderService.updateDelivery(orderId, payload),
+    onSettled: () => {
+      // Tải lại cả khi lỗi: đơn có thể vừa chuyển sang đang giao nên không còn sửa được.
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.detail(orderId) })
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() })
+      // Khách xem địa chỉ và ngày giao mới ở đơn của họ.
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all })
+    },
+    onSuccess: (order) => queryClient.setQueryData(adminOrderKeys.detail(orderId), order),
   })
 }
 
