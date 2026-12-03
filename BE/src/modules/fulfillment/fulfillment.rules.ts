@@ -70,7 +70,40 @@ export function toRecipeView(snapshot: unknown): RecipeView | null {
     return { name: asText(record.name), ingredients, instructions: asText(record.explanation) };
 }
 
-export const sequenceOf =(code: StepCode): number => STEP_CODES.indexOf(code) + 1;
+/** Trạng thái bước hiển thị cho khách: bước phải làm lại chỉ hiện là đang thực hiện, không lộ kết quả QC. */
+export const toCustomerStepStatus = (status: StepStatus): StepStatus =>
+    status === 'REWORK_REQUIRED' ? 'IN_PROGRESS' : status;
+
+/** Số ảnh tối đa mỗi bước. */
+export const MAX_PHOTOS_PER_STEP = 10;
+
+/** Bước cần có ảnh trước khi hoàn thành: ảnh thành phẩm để QC xem. */
+export const PHOTO_REQUIRED_STEP: StepCode = 'ARRANGING';
+
+/**
+ * Dòng lịch sử đơn cho sự kiện của hành trình (QC đạt, QC từ chối kèm lý do, sẵn sàng giao, bàn giao).
+ * Trả `null` với hành động không cần ghi vào lịch sử đơn.
+ */
+export function describeJourneyEvent(action: StepAction, unitNumber: number, note: string | null): string | null {
+    if (action.type === 'QC') {
+        return action.result === 'APPROVED'
+            ? `Bó ${unitNumber}: kiểm tra chất lượng đạt`
+            : `Bó ${unitNumber}: kiểm tra chất lượng không đạt, cần làm lại. Lý do: ${note ?? ''}`.trim();
+    }
+    if (action.type === 'COMPLETE' && action.step === 'READY') return `Bó ${unitNumber} đã sẵn sàng giao`;
+    if (action.type === 'COMPLETE' && action.step === 'HANDOVER') return `Bó ${unitNumber} đã bàn giao`;
+    return null;
+}
+
+/**
+ * Xoá ảnh: admin luôn được; florist chỉ khi QC chưa duyệt (ảnh thành phẩm đã được duyệt là bằng chứng
+ * nên chỉ admin được gỡ).
+ */
+export function canDeletePhoto(access: { isAdmin: boolean; qcApproved: boolean }): boolean {
+    return access.isAdmin || !access.qcApproved;
+}
+
+export const sequenceOf = (code: StepCode): number => STEP_CODES.indexOf(code) + 1;
 
 export interface StepState {
     code: StepCode;

@@ -9,6 +9,8 @@ import {
     journeyListQuerySchema,
     journeyParamsSchema,
     photoBodySchema,
+    photoParamsSchema,
+    photoVisibilitySchema,
     qcSchema,
     stepActionSchema,
     stepParamsSchema,
@@ -62,6 +64,13 @@ function mountStepRoutes(router: Router): void {
         validateBody(photoBodySchema),
         asyncHandler(controller.addPhoto),
     );
+    router.patch(
+        '/:journeyId/photos/:photoId',
+        validateParams(photoParamsSchema),
+        validateBody(photoVisibilitySchema),
+        asyncHandler(controller.setPhotoVisibility),
+    );
+    router.delete('/:journeyId/photos/:photoId', validateParams(photoParamsSchema), asyncHandler(controller.deletePhoto));
 }
 mountStepRoutes(adminJourneyRoutes);
 

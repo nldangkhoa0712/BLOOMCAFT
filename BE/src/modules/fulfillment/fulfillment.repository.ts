@@ -7,6 +7,7 @@ import {
     journeyPhotosInFulfillment as photos,
     journeyStepsInFulfillment as steps,
     orderItemsInCommerce,
+    orderStatusHistoriesInCommerce,
     ordersInCommerce,
     qualityChecksInFulfillment as qualityChecks,
     rolesInIdentity,
@@ -15,11 +16,17 @@ import {
 } from '../../db/drizzle/schema';
 import { containsPattern } from '../../utils/sql-like';
 import type { Tx } from '../addresses/addresses.repository';
+import { consumeOrderItemIngredients } from '../admin-ingredients/ingredient-consumption';
 import {
+    MAX_PHOTOS_PER_STEP,
+    PHOTO_REQUIRED_STEP,
     STEP_CODES,
     WORK_GROUP_STATUSES,
+    canDeletePhoto,
+    describeJourneyEvent,
     planTransition,
     sequenceOf,
+    toCustomerStepStatus,
     type JourneyStatus,
     type WorkGroup,
     type QcResult,
@@ -398,7 +405,8 @@ export async function findCustomerJourneys(orderId: string): Promise<CustomerJou
             .filter((step) => step.journeyId === row.id)
             .map((step) => ({
                 code: step.code as StepCode,
-                status: step.status as StepStatus,
+                // Khách không thấy chuyện "cần làm lại": bước đang làm lại hiển thị như đang thực hiện.
+                status: toCustomerStepStatus(step.status as StepStatus),
                 completedAt: step.completedAt,
                 photos: photoRows
                     .filter((photo) => photo.stepId === step.id)
@@ -556,8 +564,10 @@ export interface Actor {
 
 export type ApplyActionResult =
     | { status: 'OK' }
-    | { status: 'JOURNEY_NOT_FOUND' | 'FORBIDDEN' }
-    | { status: 'INVALID_TRANSITION'; reason: TransitionFailure };
+    | { status: 'JOURNEY_NOT_FOUND' | 'FORBIDDEN' | 'PHOTO_REQUIRED' }
+    | { status: 'INVALID_TRANSITION'; reason: TransitionFailure }
+    /** Tồn nguyên liệu không khớp giữ chỗ nên không thể xuất kho lúc sản xuất; không ghi gì. */
+    | { status: 'INVENTORY_MISMATCH'; ingredientId: string | null };
 
 /** Người dùng có làm được trên hành trình này không: admin luôn được, florist chỉ khi đang được phân công. */
 async function isAssignedTo(tx: Tx, journeyId: string, userId: string): Promise<boolean> {
@@ -588,8 +598,26 @@ export async function applyAction(input: ApplyActionInput): Promise<ApplyActionR
     const { journeyId, actor, action } = input;
 
     return db.transaction(async (tx): Promise<ApplyActionResult> => {
+        // Thứ tự khoá thống nhất với huỷ đơn: dòng đơn trước, hành trình sau (tránh deadlock).
+        const [head] = await tx.select({ orderId: journeys.orderId }).from(journeys).where(eq(journeys.id, journeyId)).limit(1);
+        if (!head) return { status: 'JOURNEY_NOT_FOUND' };
+
+        const [order] = await tx
+            .select({ id: ordersInCommerce.id, orderNumber: ordersInCommerce.orderNumber, status: ordersInCommerce.status })
+            .from(ordersInCommerce)
+            .where(eq(ordersInCommerce.id, head.orderId))
+            .for('update')
+            .limit(1);
+        if (!order) return { status: 'JOURNEY_NOT_FOUND' };
+
         const [journey] = await tx
-            .select({ id: journeys.id, status: journeys.status, startedAt: journeys.startedAt })
+            .select({
+                id: journeys.id,
+                status: journeys.status,
+                startedAt: journeys.startedAt,
+                orderItemId: journeys.orderItemId,
+                unitNumber: journeys.unitNumber,
+            })
             .from(journeys)
             .where(eq(journeys.id, journeyId))
             .for('update')
@@ -613,6 +641,18 @@ export async function applyAction(input: ApplyActionInput): Promise<ApplyActionR
 
         const plan = planTransition(journey.status as JourneyStatus, states, action);
         if (!plan.ok) return { status: 'INVALID_TRANSITION', reason: plan.reason };
+
+        // Mọi kiểm tra có thể từ chối đều chạy trước khi ghi gì, để từ chối thì không để lại thay đổi nào.
+        if (action.type === 'COMPLETE' && action.step === PHOTO_REQUIRED_STEP) {
+            const stepRow = stepRows.find((row) => row.code === PHOTO_REQUIRED_STEP)!;
+            const [photoCount] = await tx.select({ total: count() }).from(photos).where(eq(photos.stepId, stepRow.id));
+            if ((photoCount?.total ?? 0) < 1) return { status: 'PHOTO_REQUIRED' };
+        }
+        // Hoàn thành PREPARING = nguyên liệu đã được lấy ra: xuất kho tại đây, SHIPPING sẽ không xuất lại.
+        if (action.type === 'COMPLETE' && action.step === 'PREPARING') {
+            const consumed = await consumeOrderItemIngredients(tx, order, journey.orderItemId, actor.userId);
+            if (consumed.status !== 'OK') return { status: 'INVENTORY_MISMATCH', ingredientId: consumed.ingredientId };
+        }
 
         const at = now();
         for (const update of plan.updates) {
@@ -653,11 +693,37 @@ export async function applyAction(input: ApplyActionInput): Promise<ApplyActionR
             })
             .where(eq(journeys.id, journeyId));
 
+        // Đồng bộ sang đơn: bó đầu tiên bắt đầu làm thì đơn sang PROCESSING; sự kiện của bó ghi vào lịch sử đơn.
+        let orderStatus = order.status;
+        if (action.type === 'START' && order.status === 'CONFIRMED') {
+            await tx.update(ordersInCommerce).set({ status: 'PROCESSING', updatedAt: at }).where(eq(ordersInCommerce.id, order.id));
+            await tx.insert(orderStatusHistoriesInCommerce).values({
+                orderId: order.id,
+                fromStatus: 'CONFIRMED',
+                toStatus: 'PROCESSING',
+                changedBy: actor.userId,
+                reason: `Bắt đầu làm hoa (bó ${journey.unitNumber})`,
+            });
+            orderStatus = 'PROCESSING';
+        }
+        const event = describeJourneyEvent(action, journey.unitNumber, input.note);
+        if (event !== null) {
+            await tx.insert(orderStatusHistoriesInCommerce).values({
+                orderId: order.id,
+                fromStatus: orderStatus,
+                toStatus: orderStatus,
+                changedBy: actor.userId,
+                reason: event,
+            });
+        }
+
         return { status: 'OK' };
     });
 }
 
-export type AddPhotoAccess = { status: 'OK'; stepId: string } | { status: 'JOURNEY_NOT_FOUND' | 'FORBIDDEN' | 'JOURNEY_CLOSED' | 'STEP_NOT_FOUND' };
+export type AddPhotoAccess =
+    | { status: 'OK'; stepId: string }
+    | { status: 'JOURNEY_NOT_FOUND' | 'FORBIDDEN' | 'JOURNEY_CLOSED' | 'STEP_NOT_FOUND' | 'PHOTO_LIMIT' };
 
 /** Kiểm tra quyền tải ảnh cho một bước trước khi gọi dịch vụ lưu ảnh. */
 export async function checkPhotoAccess(
@@ -680,7 +746,75 @@ export async function checkPhotoAccess(
             .from(steps)
             .where(and(eq(steps.journeyId, journeyId), eq(steps.stepCode, stepCode)))
             .limit(1);
-        return step ? { status: 'OK', stepId: step.id } : { status: 'STEP_NOT_FOUND' };
+        if (!step) return { status: 'STEP_NOT_FOUND' };
+
+        const [existing] = await tx.select({ total: count() }).from(photos).where(eq(photos.stepId, step.id));
+        if ((existing?.total ?? 0) >= MAX_PHOTOS_PER_STEP) return { status: 'PHOTO_LIMIT' };
+
+        return { status: 'OK', stepId: step.id };
+    });
+}
+
+export type PhotoChange = { type: 'DELETE' } | { type: 'VISIBILITY'; isPublic: boolean };
+
+export type PhotoMutationResult =
+    | { status: 'OK'; publicId: string }
+    | { status: 'JOURNEY_NOT_FOUND' | 'FORBIDDEN' | 'JOURNEY_CLOSED' };
+
+/**
+ * Xoá ảnh hoặc đổi cờ công khai trong một transaction có khoá hành trình. Florist chỉ trên ảnh của bước mình
+ * được làm và hành trình mình phụ trách; hành trình đã xong hoặc đã huỷ thì từ chối. Sau khi QC duyệt, chỉ admin được xoá.
+ * Trả `publicId` để người gọi xoá ảnh trên Cloudinary sau khi transaction thành công.
+ */
+export async function mutatePhoto(input: {
+    journeyId: string;
+    photoId: string;
+    actor: Actor;
+    change: PhotoChange;
+    canAct: ApplyActionInput['canAct'];
+}): Promise<PhotoMutationResult> {
+    const { journeyId, actor } = input;
+
+    return db.transaction(async (tx): Promise<PhotoMutationResult> => {
+        const [journey] = await tx
+            .select({ id: journeys.id, status: journeys.status })
+            .from(journeys)
+            .where(eq(journeys.id, journeyId))
+            .for('update')
+            .limit(1);
+        if (!journey) return { status: 'JOURNEY_NOT_FOUND' };
+
+        const assigned = await isAssignedTo(tx, journeyId, actor.userId);
+        if (!actor.isAdmin && !assigned) return { status: 'JOURNEY_NOT_FOUND' };
+
+        const [photo] = await tx
+            .select({ id: photos.id, publicId: photos.cloudinaryPublicId, stepCode: steps.stepCode })
+            .from(photos)
+            .innerJoin(steps, eq(steps.id, photos.stepId))
+            .where(and(eq(photos.id, input.photoId), eq(steps.journeyId, journeyId)))
+            .limit(1);
+        if (!photo) return { status: 'JOURNEY_NOT_FOUND' };
+
+        if (!input.canAct({ isAdmin: actor.isAdmin, isAssignedFlorist: assigned }, photo.stepCode as StepCode)) {
+            return { status: 'FORBIDDEN' };
+        }
+        if (journey.status === 'CANCELLED' || journey.status === 'COMPLETED') return { status: 'JOURNEY_CLOSED' };
+
+        if (input.change.type === 'DELETE') {
+            const [qc] = await tx
+                .select({ status: steps.status })
+                .from(steps)
+                .where(and(eq(steps.journeyId, journeyId), eq(steps.stepCode, 'QC')))
+                .limit(1);
+            if (!canDeletePhoto({ isAdmin: actor.isAdmin, qcApproved: qc?.status === 'COMPLETED' })) {
+                return { status: 'FORBIDDEN' };
+            }
+            await tx.delete(photos).where(eq(photos.id, photo.id));
+        } else {
+            await tx.update(photos).set({ isPublic: input.change.isPublic }).where(eq(photos.id, photo.id));
+        }
+
+        return { status: 'OK', publicId: photo.publicId };
     });
 }
 

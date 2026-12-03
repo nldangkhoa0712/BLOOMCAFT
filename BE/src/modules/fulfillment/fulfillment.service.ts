@@ -4,6 +4,7 @@ import { deleteJourneyPhoto, uploadJourneyPhoto } from '../../utils/image-storag
 import * as repository from './fulfillment.repository';
 import type { Actor, ApplyActionResult, JourneyDetailRow, JourneyListRow } from './fulfillment.repository';
 import {
+    MAX_PHOTOS_PER_STEP,
     canActOnStep,
     toRecipeView,
     type RecipeView,
@@ -12,7 +13,14 @@ import {
     type StepState,
     type TransitionFailure,
 } from './fulfillment.rules';
-import type { AssignInput, JourneyListQuery, PhotoBodyInput, QcInput, StepActionInput } from './fulfillment.schema';
+import type {
+    AssignInput,
+    JourneyListQuery,
+    PhotoBodyInput,
+    PhotoVisibilityInput,
+    QcInput,
+    StepActionInput,
+} from './fulfillment.schema';
 
 const journeyNotFound = (): ApiError => new ApiError(404, 'JOURNEY_NOT_FOUND', 'Không tìm thấy hành trình');
 
@@ -126,6 +134,19 @@ function throwActionError(result: Exclude<ApplyActionResult, { status: 'OK' }>):
             throw new ApiError(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện bước này');
         case 'INVALID_TRANSITION':
             throw new ApiError(409, 'INVALID_STEP_TRANSITION', transitionMessages[result.reason], { reason: result.reason });
+        case 'PHOTO_REQUIRED':
+            throw new ApiError(
+                409,
+                'PHOTO_REQUIRED',
+                'Cần tải ít nhất một ảnh thành phẩm ở bước cắm hoa trước khi hoàn thành bước này',
+            );
+        case 'INVENTORY_MISMATCH':
+            throw new ApiError(
+                409,
+                'INVENTORY_MISMATCH',
+                'Tồn kho nguyên liệu không khớp với giữ chỗ của đơn nên chưa thể hoàn thành bước chuẩn bị. Hãy báo admin kiểm tra tồn kho.',
+                { ingredientId: result.ingredientId },
+            );
     }
 }
 
@@ -167,6 +188,8 @@ export async function addPhoto(
             throw new ApiError(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện bước này');
         case 'JOURNEY_CLOSED':
             throw new ApiError(409, 'JOURNEY_CLOSED', 'Hành trình đã huỷ, không thể thêm ảnh');
+        case 'PHOTO_LIMIT':
+            throw new ApiError(409, 'PHOTO_LIMIT_REACHED', `Mỗi bước chỉ có tối đa ${MAX_PHOTOS_PER_STEP} ảnh`);
         case 'OK':
             break;
     }
@@ -188,3 +211,31 @@ export async function addPhoto(
 
     return getJourney(journeyId, actor);
 }
+
+async function changePhoto(
+    journeyId: string,
+    photoId: string,
+    change: repository.PhotoChange,
+    actor: Actor,
+): Promise<JourneyDetailView> {
+    const result = await repository.mutatePhoto({ journeyId, photoId, actor, change, canAct: canActOnStep });
+
+    switch (result.status) {
+        case 'JOURNEY_NOT_FOUND':
+            throw journeyNotFound();
+        case 'FORBIDDEN':
+            throw new ApiError(403, 'FORBIDDEN', 'Bạn không có quyền thay đổi ảnh này');
+        case 'JOURNEY_CLOSED':
+            throw new ApiError(409, 'JOURNEY_CLOSED', 'Hành trình đã xong hoặc đã huỷ, không thể thay đổi ảnh');
+        case 'OK':
+            // Xoá trên Cloudinary sau khi đã ghi DB; lỗi ở đây chỉ để lại ảnh mồ côi trên Cloudinary, không làm hỏng dữ liệu.
+            if (change.type === 'DELETE') await deleteJourneyPhoto(result.publicId).catch(() => undefined);
+            return getJourney(journeyId, actor);
+    }
+}
+
+export const deletePhoto = (journeyId: string, photoId: string, actor: Actor) =>
+    changePhoto(journeyId, photoId, { type: 'DELETE' }, actor);
+
+export const setPhotoVisibility = (journeyId: string, photoId: string, input: PhotoVisibilityInput, actor: Actor) =>
+    changePhoto(journeyId, photoId, { type: 'VISIBILITY', isPublic: input.isPublic }, actor);

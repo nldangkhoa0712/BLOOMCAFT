@@ -7,6 +7,11 @@ const optionalNote = z.string().trim().min(1).max(500).optional();
 
 export const journeyParamsSchema = z.object({ journeyId: z.string().uuid() });
 export const stepParamsSchema = z.object({ journeyId: z.string().uuid(), stepCode: z.enum(STEP_CODES) });
+export const photoParamsSchema = z.object({ journeyId: z.string().uuid(), photoId: z.string().uuid() });
+
+/** Đổi cờ công khai của một ảnh đã tải lên. */
+export const photoVisibilitySchema = z.object({ isPublic: z.boolean() }).strict();
+export type PhotoVisibilityInput = z.infer<typeof photoVisibilitySchema>;
 
 export const journeyListQuerySchema = z
     .object({

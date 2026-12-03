@@ -13,7 +13,8 @@ import {
 import { containsPattern } from '../../utils/sql-like';
 import { normalizePhone } from '../../utils/phone';
 import type { Tx } from '../addresses/addresses.repository';
-import { fromThousandths, toThousandths } from '../admin-ingredients/admin-ingredients.rules';
+import { toThousandths } from '../admin-ingredients/admin-ingredients.rules';
+import { consumeIngredientReservations } from '../admin-ingredients/ingredient-consumption';
 import {
     cancelJourneysForOrder,
     countUnshippableJourneys,
@@ -198,77 +199,6 @@ export type ChangeStatusResult =
     | { status: 'JOURNEYS_NOT_READY'; pending: number }
     | { status: 'PAYMENT_REQUIRED' }
     | { status: 'RESERVATION_MISSING'; shortfalls: ReservationShortfall[] };
-
-/**
- * Xuất kho nguyên liệu của bó hoa thiết kế bằng AI: giảm `on_hand_qty` và `reserved_qty`, ghi sổ OUT, chuyển
- * reservation sang `CONSUMED`. Số lượng là `numeric(12,3)` nên so sánh bằng đơn vị nghìn (số nguyên).
- */
-async function consumeIngredientReservations(
-    tx: Tx,
-    order: { id: string; orderNumber: string },
-    adminId: string,
-    lines: Array<{ id: string; ingredientId: string; quantity: string }>,
-): Promise<{ status: 'OK' } | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }> {
-    const balanceRows = await tx
-        .select({
-            ingredientId: inventoryBalancesInInventory.ingredientId,
-            onHandQty: inventoryBalancesInInventory.onHandQty,
-            reservedQty: inventoryBalancesInInventory.reservedQty,
-        })
-        .from(inventoryBalancesInInventory)
-        .where(
-            inArray(
-                inventoryBalancesInInventory.ingredientId,
-                lines.map((line) => line.ingredientId),
-            ),
-        )
-        .orderBy(asc(inventoryBalancesInInventory.ingredientId))
-        .for('update');
-    const balanceByIngredient = new Map(balanceRows.map((row) => [row.ingredientId, row]));
-
-    for (const line of lines) {
-        const balance = balanceByIngredient.get(line.ingredientId);
-        const needed = toThousandths(line.quantity);
-        if (!balance || toThousandths(balance.reservedQty) < needed || toThousandths(balance.onHandQty) < needed) {
-            return { status: 'INVENTORY_MISMATCH', productId: null, ingredientId: line.ingredientId };
-        }
-    }
-
-    for (const line of [...lines].sort((a, b) => a.ingredientId.localeCompare(b.ingredientId))) {
-        await tx
-            .update(inventoryBalancesInInventory)
-            .set({
-                onHandQty: sql`${inventoryBalancesInInventory.onHandQty} - ${line.quantity}::numeric`,
-                reservedQty: sql`${inventoryBalancesInInventory.reservedQty} - ${line.quantity}::numeric`,
-                updatedAt: now(),
-            })
-            .where(eq(inventoryBalancesInInventory.ingredientId, line.ingredientId));
-    }
-
-    await tx.insert(inventoryTransactionsInInventory).values(
-        lines.map((line) => ({
-            ingredientId: line.ingredientId,
-            transactionType: 'OUT',
-            quantityDelta: fromThousandths(-toThousandths(line.quantity)),
-            referenceType: 'ORDER',
-            referenceId: order.id,
-            note: `Xuất nguyên liệu cho đơn ${order.orderNumber}`,
-            createdBy: adminId,
-        })),
-    );
-
-    await tx
-        .update(inventoryReservationsInInventory)
-        .set({ status: 'CONSUMED', updatedAt: now() })
-        .where(
-            inArray(
-                inventoryReservationsInInventory.id,
-                lines.map((line) => line.id),
-            ),
-        );
-
-    return { status: 'OK' };
-}
 
 /**
  * Đơn sang SHIPPING: xuất kho thật. Giảm cả `on_hand_qty` và `reserved_qty`, chuyển reservation
@@ -466,7 +396,12 @@ export async function changeOrderDelivery(
  * Đối chiếu nhu cầu giữ chỗ của đơn (sản phẩm thường theo `quantity`, bó hoa AI theo bản chụp công thức × `quantity`)
  * với tổng reservation `ACTIVE`. Trả các mục thiếu; rỗng nghĩa là đủ.
  */
-async function findOrderReservationShortfalls(tx: Tx, orderId: string): Promise<ReservationShortfall[]> {
+async function findOrderReservationShortfalls(
+    tx: Tx,
+    orderId: string,
+    /** Lúc xác nhận chỉ `ACTIVE`; lúc giao tính thêm `CONSUMED` vì nguyên liệu đã xuất kho từ khâu sản xuất. */
+    statuses: readonly string[] = ['ACTIVE'],
+): Promise<ReservationShortfall[]> {
     const items = await tx
         .select({
             productId: orderItemsInCommerce.productId,
@@ -500,7 +435,7 @@ async function findOrderReservationShortfalls(tx: Tx, orderId: string): Promise<
         .where(
             and(
                 eq(inventoryReservationsInInventory.orderId, orderId),
-                eq(inventoryReservationsInInventory.status, 'ACTIVE'),
+                inArray(inventoryReservationsInInventory.status, [...statuses]),
             ),
         );
     const active: RequiredReservation[] = reservations.map((reservation) => ({
@@ -543,7 +478,11 @@ export async function changeOrderStatus(
 
         // Xác nhận và xuất kho đều cần giữ chỗ còn nguyên: thiếu thì dừng, admin xử lý (thường là huỷ đơn).
         if (target === 'CONFIRMED' || target === 'SHIPPING') {
-            const shortfalls = await findOrderReservationShortfalls(tx, orderId);
+            const shortfalls = await findOrderReservationShortfalls(
+                tx,
+                orderId,
+                target === 'SHIPPING' ? ['ACTIVE', 'CONSUMED'] : ['ACTIVE'],
+            );
             if (shortfalls.length > 0) return { status: 'RESERVATION_MISSING', shortfalls };
         }
 

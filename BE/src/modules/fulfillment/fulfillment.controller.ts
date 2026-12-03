@@ -2,7 +2,14 @@ import type { Request, Response } from 'express';
 import type { StepCode } from './fulfillment.rules';
 import { sendSuccess } from '../../utils/api-response';
 import type { Actor } from './fulfillment.repository';
-import type { AssignInput, JourneyListQuery, PhotoBodyInput, QcInput, StepActionInput } from './fulfillment.schema';
+import type {
+    AssignInput,
+    JourneyListQuery,
+    PhotoBodyInput,
+    PhotoVisibilityInput,
+    QcInput,
+    StepActionInput,
+} from './fulfillment.schema';
 import * as service from './fulfillment.service';
 
 const journeyIdOf = (request: Request): string => String(request.params.journeyId);
@@ -48,6 +55,19 @@ export async function unassign(request: Request, response: Response): Promise<Re
 
 export async function assignmentHistory(request: Request, response: Response): Promise<Response> {
     return sendSuccess(response, await service.getAssignmentHistory(journeyIdOf(request)));
+}
+
+const photoIdOf = (request: Request): string => String(request.params.photoId);
+
+export async function deletePhoto(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(response, await service.deletePhoto(journeyIdOf(request), photoIdOf(request), actorOf(request)));
+}
+
+export async function setPhotoVisibility(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(
+        response,
+        await service.setPhotoVisibility(journeyIdOf(request), photoIdOf(request), request.body as PhotoVisibilityInput, actorOf(request)),
+    );
 }
 
 export async function startStep(request: Request, response: Response): Promise<Response> {
