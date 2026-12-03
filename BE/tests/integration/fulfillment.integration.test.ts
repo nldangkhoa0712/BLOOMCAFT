@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -66,15 +66,30 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
                 status: 'PENDING',
             })
             .returning({ id: schema.ordersInCommerce.id });
-        await dbModule.db.insert(schema.orderItemsInCommerce).values({
+        const [orderItem] = await dbModule.db
+            .insert(schema.orderItemsInCommerce)
+            .values({
+                orderId: order!.id,
+                itemType: 'STANDARD',
+                productId: ids.product,
+                productNameSnapshot: `TEST Product ${marker}`,
+                recipeSnapshot: { sku: 'x' },
+                quantity,
+                unitPrice: '350000.00',
+                lineTotal: total,
+            })
+            .returning({ id: schema.orderItemsInCommerce.id });
+        // Đơn thật luôn giữ chỗ lúc đặt; xác nhận và xuất kho đều đòi reservation ACTIVE còn nguyên.
+        await dbModule.db
+            .update(schema.finishedGoodsInventoryInInventory)
+            .set({ reservedQty: sql` + ${quantity}` })
+            .where(eq(schema.finishedGoodsInventoryInInventory.productId, ids.product));
+        await dbModule.db.insert(schema.inventoryReservationsInInventory).values({
             orderId: order!.id,
-            itemType: 'STANDARD',
+            orderItemId: orderItem!.id,
             productId: ids.product,
-            productNameSnapshot: `TEST Product ${marker}`,
-            recipeSnapshot: { sku: 'x' },
-            quantity,
-            unitPrice: '350000.00',
-            lineTotal: total,
+            quantity: String(quantity),
+            status: 'ACTIVE',
         });
         return { id: order!.id, orderNumber };
     }
@@ -120,6 +135,7 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
             .values({ sku: `TEST-F-${marker}`, name: `TEST Product ${marker}`, slug: `test-fulfillment-${marker}`, description: 'TEST', sellingPrice: '350000.00', status: 'ACTIVE' })
             .returning({ id: schema.productsInCatalog.id });
         ids.product = product!.id;
+        await dbModule.db.insert(schema.finishedGoodsInventoryInInventory).values({ productId: ids.product, onHandQty: 100, reservedQty: 0 });
     });
 
     /** Dọn toàn bộ dữ liệu TEST của bài này theo thứ tự khoá ngoại. */
@@ -150,6 +166,10 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
             await db.delete(schema.orderStatusHistoriesInCommerce).where(inArray(schema.orderStatusHistoriesInCommerce.orderId, orderIds));
             await db.delete(schema.orderItemsInCommerce).where(inArray(schema.orderItemsInCommerce.orderId, orderIds));
             await db.delete(schema.ordersInCommerce).where(inArray(schema.ordersInCommerce.id, orderIds));
+        }
+        if (ids.product) {
+            await db.delete(schema.inventoryTransactionsInInventory).where(eq(schema.inventoryTransactionsInInventory.productId, ids.product));
+            await db.delete(schema.finishedGoodsInventoryInInventory).where(eq(schema.finishedGoodsInventoryInInventory.productId, ids.product));
         }
         if (ids.product) await db.delete(schema.productsInCatalog).where(eq(schema.productsInCatalog.id, ids.product));
         const testUsers = await db.select({ id: schema.usersInIdentity.id }).from(schema.usersInIdentity).where(inArray(schema.usersInIdentity.email, Object.values(emails)));
