@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useRouteTitle } from '@/shared/lib/routeTitle'
 import { ThemeSwitcher } from '@/shared/theme/ThemeSwitcher'
 
 interface AuthLayoutProps extends PropsWithChildren {
@@ -68,13 +69,14 @@ function BotanicalArtwork() {
 }
 
 export function AuthLayout({ children, description, eyebrow, footer, title }: AuthLayoutProps) {
+  useRouteTitle()
   return (
     <Box bg="background.main" color="text.body" minH="100vh">
       <Box position="absolute" right={{ base: '4', md: '6' }} top={{ base: '4', md: '6' }} zIndex="2">
         <ThemeSwitcher />
       </Box>
 
-      <Box className="grid min-h-screen lg:grid-cols-[45%_55%]">
+      <Box className="grid min-h-screen grid-cols-1 lg:grid-cols-[45%_55%]">
         <Flex
           align="center"
           bg="background.secondary"

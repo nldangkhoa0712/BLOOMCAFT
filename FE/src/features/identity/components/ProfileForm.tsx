@@ -111,7 +111,7 @@ export function ProfileForm({
         </Field.Root>
 
         <Field.Root invalid={Boolean(errors.fullName)}>
-          <Field.Label color="text.body" fontWeight="semibold">
+          <Field.Label color="text.body" fontWeight="semibold" htmlFor="profile-name">
             Họ và tên
           </Field.Label>
           <Input

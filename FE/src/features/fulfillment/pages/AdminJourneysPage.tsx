@@ -72,7 +72,7 @@ export function AdminJourneysPage() {
         Mỗi bó hoa của đơn đã xác nhận có một hành trình: chuẩn bị, cắm hoa, kiểm tra, sẵn sàng, bàn giao.
       </Text>
 
-      <Box display="grid" gap="3" gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: '2fr repeat(4, 1fr)' }} my="6">
+      <Box display="grid" gap="3" gridTemplateColumns={{ base: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 2fr) repeat(4, minmax(0, 1fr))' }} my="6">
         <Box>
           <FilterLabel htmlFor="journey-search">
             Tìm theo mã đơn</FilterLabel>

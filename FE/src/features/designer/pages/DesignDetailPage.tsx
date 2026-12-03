@@ -211,7 +211,7 @@ export function DesignDetailPage() {
             as="ul"
             display="grid"
             gap="6"
-            gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' }}
+            gridTemplateColumns={{ base: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }}
             m="0"
             mt="6"
             p="0"

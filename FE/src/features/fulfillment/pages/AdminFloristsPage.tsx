@@ -42,7 +42,7 @@ export function AdminFloristsPage() {
             Chưa có tài khoản florist nào. Cần cấp vai trò FLORIST cho người dùng trước.
           </Text>
         ) : (
-          <Box as="ul" display="grid" gap="3" gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' }} m="0" mt="4" p="0">
+          <Box as="ul" display="grid" gap="3" gridTemplateColumns={{ base: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }} m="0" mt="4" p="0">
             {floristsQuery.data.map((florist) => (
               <Box
                 as="li"
@@ -52,6 +52,8 @@ export function AdminFloristsPage() {
                 borderWidth="1px"
                 key={florist.id}
                 listStyleType="none"
+                minW="0"
+                overflowWrap="anywhere"
                 p="4"
               >
                 <Text color="text.heading" fontWeight="semibold">

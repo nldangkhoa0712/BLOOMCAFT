@@ -19,10 +19,14 @@ export function UserMenu() {
 function GuestMenu() {
   return (
     <HStack gap={{ base: '1', md: '3' }}>
-      <Link className={guestLinkClass} to="/login">
+      {/* Màn nhỏ chỉ còn biểu tượng đăng nhập để thanh đầu trang không tràn ngang; đăng ký có trên trang đăng nhập. */}
+      <Link aria-label="Đăng nhập" className={`${guestLinkClass} inline-flex min-h-11 min-w-11 items-center justify-center sm:hidden`} to="/login">
+        <UserRound aria-hidden size={20} />
+      </Link>
+      <Link className={`${guestLinkClass} hidden sm:inline-block`} to="/login">
         Đăng nhập
       </Link>
-      <PrimaryButton asChild borderRadius="full" size="sm">
+      <PrimaryButton asChild borderRadius="full" display={{ base: 'none', sm: 'inline-flex' }} size="sm">
         <Link to="/register">Đăng ký</Link>
       </PrimaryButton>
     </HStack>
