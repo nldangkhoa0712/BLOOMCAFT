@@ -44,6 +44,7 @@ const detail = {
   needsRefund: false,
   items: [
     {
+      design: null,
       designId: null,
       image: null,
       ingredients: null,

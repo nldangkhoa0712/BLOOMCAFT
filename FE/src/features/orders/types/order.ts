@@ -12,7 +12,16 @@ export interface OrderItemIngredient {
   unit: string
 }
 
+/** Thiết kế AI của dòng `CUSTOM`: lời giải thích và giá lấy từ bản chụp lúc đặt, không tính lại. */
+export interface OrderItemDesign {
+  explanation: string | null
+  laborCost: string | null
+  materialCost: string | null
+  sellingPrice: string | null
+}
+
 export interface OrderItem {
+  design: OrderItemDesign | null
   /** Thiết kế AI gốc của dòng `CUSTOM`, để quay lại xem phương án. */
   designId: string | null
   image: { altText: string | null; secureUrl: string } | null

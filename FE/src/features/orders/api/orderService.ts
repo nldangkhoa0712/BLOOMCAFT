@@ -25,7 +25,16 @@ export const paymentMethodSchema = z.enum(['COD', 'MOMO', 'VNPAY'])
 
 const ingredientSchema = z.object({ name: z.string(), quantity: z.string(), unit: z.string() })
 
+/** Thông tin thiết kế AI của dòng custom: lời giải thích và giá lấy từ bản chụp lúc đặt. */
+const itemDesignSchema = z.object({
+  explanation: z.string().nullable(),
+  laborCost: z.string().nullable(),
+  materialCost: z.string().nullable(),
+  sellingPrice: z.string().nullable(),
+})
+
 export const orderItemSchema = z.object({
+  design: itemDesignSchema.nullable().default(null),
   designId: z.string().uuid().nullable().default(null),
   image: z.object({ altText: z.string().nullable(), secureUrl: z.string().url() }).nullable(),
   ingredients: z.array(ingredientSchema).nullable().default(null),

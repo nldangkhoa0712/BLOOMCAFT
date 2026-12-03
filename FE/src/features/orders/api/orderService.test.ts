@@ -7,6 +7,7 @@ const orderId = 'b75659a2-2a83-47a5-93ad-37ebfd2224cf'
 const productId = '0e1c6d1e-7b7f-4a3c-9f55-2b5cf3a1f001'
 
 const item = {
+  design: null,
   designId: null,
   image: null,
   ingredients: null,

@@ -172,8 +172,8 @@ export function DesignDetailPage() {
             Bạn đã chốt phương án cho thiết kế này.
           </Text>
           <Text color="text.body" fontSize="sm">
-            Bấm "Đặt mua bó hoa này" ở phương án đã chọn để thanh toán khi nhận hàng. Giá và nguyên liệu được giữ theo
-            đúng phương án bạn đã chọn.
+            Bấm "Đặt mua bó hoa này" ở phương án đã chọn, rồi chọn thanh toán khi nhận hàng (COD) hoặc qua VNPay. Giá và
+            nguyên liệu được giữ theo đúng phương án bạn đã chọn.
           </Text>
         </Box>
       ) : null}

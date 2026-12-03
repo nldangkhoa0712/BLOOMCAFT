@@ -191,6 +191,16 @@ export function OrderDetailPage() {
                               .join(' · ')}
                           </Text>
                         ) : null}
+                        {item.design?.explanation ? (
+                          <Text color="text.body" fontSize="sm" mt="2" whiteSpace="pre-wrap">
+                            {item.design.explanation}
+                          </Text>
+                        ) : null}
+                        {item.design?.materialCost && item.design.laborCost ? (
+                          <Text color="text.muted" fontSize="sm" mt="1">
+                            Nguyên liệu {formatVnd(item.design.materialCost)} · công chế tác {formatVnd(item.design.laborCost)}
+                          </Text>
+                        ) : null}
                         {item.designId ? (
                           <Link className="text-sm text-primary-main underline" to={`/designer/${item.designId}`}>
                             Xem thiết kế
