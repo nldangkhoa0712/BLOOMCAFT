@@ -29,11 +29,14 @@ import { isPaymentBlockingConfirmation } from '../payments/payments.rules';
 import {
     canAdminEditDelivery,
     describeDeliveryChange,
+    findReservationShortfalls,
     isSameShippingAddress,
     isValidTransition,
     paymentStatusAfter,
     readShippingAddress,
     type OrderStatus,
+    type RequiredReservation,
+    type ReservationShortfall,
     type ShippingAddress,
 } from './admin-orders.rules';
 import type { AdminOrderListQuery } from './admin-orders.schema';
@@ -193,7 +196,8 @@ export type ChangeStatusResult =
     | { status: 'INVALID_TRANSITION'; currentStatus: string }
     | { status: 'INVENTORY_MISMATCH'; productId: string | null; ingredientId: string | null }
     | { status: 'JOURNEYS_NOT_READY'; pending: number }
-    | { status: 'PAYMENT_REQUIRED' };
+    | { status: 'PAYMENT_REQUIRED' }
+    | { status: 'RESERVATION_MISSING'; shortfalls: ReservationShortfall[] };
 
 /**
  * Xuất kho nguyên liệu của bó hoa thiết kế bằng AI: giảm `on_hand_qty` và `reserved_qty`, ghi sổ OUT, chuyển
@@ -458,6 +462,55 @@ export async function changeOrderDelivery(
     });
 }
 
+/**
+ * Đối chiếu nhu cầu giữ chỗ của đơn (sản phẩm thường theo `quantity`, bó hoa AI theo bản chụp công thức × `quantity`)
+ * với tổng reservation `ACTIVE`. Trả các mục thiếu; rỗng nghĩa là đủ.
+ */
+async function findOrderReservationShortfalls(tx: Tx, orderId: string): Promise<ReservationShortfall[]> {
+    const items = await tx
+        .select({
+            productId: orderItemsInCommerce.productId,
+            quantity: orderItemsInCommerce.quantity,
+            recipeSnapshot: orderItemsInCommerce.recipeSnapshot,
+        })
+        .from(orderItemsInCommerce)
+        .where(eq(orderItemsInCommerce.orderId, orderId));
+
+    const required: RequiredReservation[] = [];
+    for (const item of items) {
+        if (item.productId !== null) {
+            required.push({ key: `p:${item.productId}`, thousandths: item.quantity * 1000 });
+            continue;
+        }
+        const snapshot = item.recipeSnapshot as { items?: Array<{ ingredientId?: string; quantity?: string }> } | null;
+        for (const line of snapshot?.items ?? []) {
+            if (!line.ingredientId || line.quantity === undefined) continue;
+            required.push({ key: `i:${line.ingredientId}`, thousandths: toThousandths(line.quantity) * item.quantity });
+        }
+    }
+    if (required.length === 0) return [];
+
+    const reservations = await tx
+        .select({
+            productId: inventoryReservationsInInventory.productId,
+            ingredientId: inventoryReservationsInInventory.ingredientId,
+            quantity: inventoryReservationsInInventory.quantity,
+        })
+        .from(inventoryReservationsInInventory)
+        .where(
+            and(
+                eq(inventoryReservationsInInventory.orderId, orderId),
+                eq(inventoryReservationsInInventory.status, 'ACTIVE'),
+            ),
+        );
+    const active: RequiredReservation[] = reservations.map((reservation) => ({
+        key: reservation.productId !== null ? `p:${reservation.productId}` : `i:${reservation.ingredientId}`,
+        thousandths: toThousandths(reservation.quantity),
+    }));
+
+    return findReservationShortfalls(required, active);
+}
+
 /** Đổi trạng thái đơn trong một transaction: khóa dòng đơn, kiểm tra bước hợp lệ, xử lý tồn, ghi lịch sử. */
 export async function changeOrderStatus(
     adminId: string,
@@ -487,6 +540,12 @@ export async function changeOrderStatus(
 
         // Đơn VNPay chưa trả tiền thì chưa được bắt đầu làm hoa.
         if (isPaymentBlockingConfirmation(target, order)) return { status: 'PAYMENT_REQUIRED' };
+
+        // Xác nhận và xuất kho đều cần giữ chỗ còn nguyên: thiếu thì dừng, admin xử lý (thường là huỷ đơn).
+        if (target === 'CONFIRMED' || target === 'SHIPPING') {
+            const shortfalls = await findOrderReservationShortfalls(tx, orderId);
+            if (shortfalls.length > 0) return { status: 'RESERVATION_MISSING', shortfalls };
+        }
 
         if (target === 'SHIPPING') {
             // Đơn có hành trình hoa thì mọi bó phải đã sẵn sàng (đơn cũ không có hành trình thì không bị chặn).

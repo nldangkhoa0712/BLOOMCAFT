@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNull, notInArray, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../configs/db';
 import {
     floristAssignmentsInFulfillment as assignments,
@@ -16,9 +17,11 @@ import { containsPattern } from '../../utils/sql-like';
 import type { Tx } from '../addresses/addresses.repository';
 import {
     STEP_CODES,
+    WORK_GROUP_STATUSES,
     planTransition,
     sequenceOf,
     type JourneyStatus,
+    type WorkGroup,
     type QcResult,
     type StepAction,
     type StepCode,
@@ -102,6 +105,8 @@ export interface JourneyListRow {
     deliveryDate: string;
     itemName: string;
     unitNumber: number;
+    /** `STANDARD` (sản phẩm có sẵn) hoặc `CUSTOM` (bó hoa thiết kế bằng AI). */
+    itemType: string;
     status: string;
     floristId: string | null;
     floristName: string | null;
@@ -113,6 +118,9 @@ export interface JourneyListRow {
 
 export interface JourneyFilters {
     status?: string | undefined;
+    /** Nhóm trạng thái (xem `WORK_GROUP_STATUSES`). */
+    group?: WorkGroup | undefined;
+    itemType?: string | undefined;
     /** `true`: đã có florist, `false`: chưa phân công. */
     assigned?: boolean | undefined;
     floristId?: string | undefined;
@@ -126,6 +134,8 @@ const OPEN_STATUSES = ['NOT_STARTED', 'IN_PROGRESS', 'QC_PENDING'];
 function filterConditions(filters: JourneyFilters): SQL | undefined {
     const conditions: SQL[] = [];
     if (filters.status) conditions.push(eq(journeys.status, filters.status));
+    if (filters.group) conditions.push(inArray(journeys.status, [...WORK_GROUP_STATUSES[filters.group]]));
+    if (filters.itemType) conditions.push(eq(orderItemsInCommerce.itemType, filters.itemType));
     if (filters.open === true) conditions.push(inArray(journeys.status, OPEN_STATUSES));
     if (filters.floristId) conditions.push(eq(assignments.floristId, filters.floristId));
     if (filters.assigned === true) conditions.push(sql`${assignments.id} is not null`);
@@ -147,6 +157,7 @@ export async function findJourneysPage(
         .select({ total: count() })
         .from(journeys)
         .innerJoin(ordersInCommerce, eq(ordersInCommerce.id, journeys.orderId))
+        .innerJoin(orderItemsInCommerce, eq(orderItemsInCommerce.id, journeys.orderItemId))
         .leftJoin(assignments, activeAssignmentJoin)
         .where(where);
 
@@ -158,6 +169,7 @@ export async function findJourneysPage(
             deliveryDate: ordersInCommerce.deliveryDate,
             itemName: orderItemsInCommerce.productNameSnapshot,
             unitNumber: journeys.unitNumber,
+            itemType: orderItemsInCommerce.itemType,
             status: journeys.status,
             floristId: assignments.floristId,
             floristName: usersInIdentity.fullName,
@@ -233,6 +245,9 @@ export interface JourneyDetailRow extends Omit<JourneyListRow, 'steps'> {
     startedAt: string | null;
     completedAt: string | null;
     recipientName: string;
+    deliveryNote: string | null;
+    /** Bản chụp công thức lúc đặt; dạng thô, `toRecipeView` chuẩn hoá. */
+    recipeSnapshot: unknown;
     detailSteps: StepRow[];
     qualityChecks: QualityCheckRow[];
 }
@@ -245,8 +260,11 @@ export async function findJourneyDetail(journeyId: string): Promise<JourneyDetai
             orderNumber: ordersInCommerce.orderNumber,
             deliveryDate: ordersInCommerce.deliveryDate,
             recipientName: ordersInCommerce.recipientName,
+            deliveryNote: ordersInCommerce.deliveryNote,
+            recipeSnapshot: orderItemsInCommerce.recipeSnapshot,
             itemName: orderItemsInCommerce.productNameSnapshot,
             unitNumber: journeys.unitNumber,
+            itemType: orderItemsInCommerce.itemType,
             status: journeys.status,
             floristId: assignments.floristId,
             floristName: usersInIdentity.fullName,
@@ -473,15 +491,18 @@ export async function assignFlorist(
 }
 
 /** Bỏ phân công. Không có ai đang phụ trách thì vẫn thành công. */
-export async function unassignFlorist(journeyId: string): Promise<{ status: 'OK' | 'JOURNEY_NOT_FOUND' }> {
+export async function unassignFlorist(
+    journeyId: string,
+): Promise<{ status: 'OK' | 'JOURNEY_NOT_FOUND' | 'JOURNEY_CLOSED' }> {
     return db.transaction(async (tx) => {
         const [journey] = await tx
-            .select({ id: journeys.id })
+            .select({ id: journeys.id, status: journeys.status })
             .from(journeys)
             .where(eq(journeys.id, journeyId))
             .for('update')
             .limit(1);
         if (!journey) return { status: 'JOURNEY_NOT_FOUND' as const };
+        if (journey.status === 'CANCELLED' || journey.status === 'COMPLETED') return { status: 'JOURNEY_CLOSED' as const };
 
         await tx
             .update(assignments)
@@ -489,6 +510,43 @@ export async function unassignFlorist(journeyId: string): Promise<{ status: 'OK'
             .where(and(eq(assignments.journeyId, journeyId), isNull(assignments.unassignedAt)));
         return { status: 'OK' as const };
     });
+}
+
+export interface AssignmentHistoryRow {
+    id: string;
+    floristId: string;
+    floristName: string;
+    assignedById: string | null;
+    assignedByName: string | null;
+    assignedAt: string;
+    /** `null` nếu đây là phân công đang hiệu lực. */
+    unassignedAt: string | null;
+    note: string | null;
+}
+
+/** Lịch sử phân công của hành trình, cũ nhất trước. `null` nếu không có hành trình. */
+export async function findAssignmentHistory(journeyId: string): Promise<AssignmentHistoryRow[] | null> {
+    const [journey] = await db.select({ id: journeys.id }).from(journeys).where(eq(journeys.id, journeyId)).limit(1);
+    if (!journey) return null;
+
+    const florist = alias(usersInIdentity, 'florist_user');
+    const admin = alias(usersInIdentity, 'admin_user');
+    return db
+        .select({
+            id: assignments.id,
+            floristId: assignments.floristId,
+            floristName: florist.fullName,
+            assignedById: assignments.assignedBy,
+            assignedByName: admin.fullName,
+            assignedAt: assignments.assignedAt,
+            unassignedAt: assignments.unassignedAt,
+            note: assignments.note,
+        })
+        .from(assignments)
+        .innerJoin(florist, eq(florist.id, assignments.floristId))
+        .leftJoin(admin, eq(admin.id, assignments.assignedBy))
+        .where(eq(assignments.journeyId, journeyId))
+        .orderBy(asc(assignments.assignedAt), asc(assignments.id));
 }
 
 export interface Actor {

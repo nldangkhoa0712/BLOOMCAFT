@@ -35,6 +35,8 @@ export interface OrderItemView {
     designId: string | null;
     /** Công thức đã chụp lúc đặt, để khách và admin biết bó hoa gồm gì (chỉ dòng `CUSTOM`). */
     ingredients: OrderItemIngredientView[] | null;
+    /** Lời giải thích AI, giá vật liệu/công/bán từ bản chụp (chỉ dòng `CUSTOM`). */
+    design: OrderItemDesignView | null;
     name: string;
     quantity: number;
     unitPrice: string;
@@ -108,17 +110,46 @@ export function readRecipeIngredients(snapshot: unknown): OrderItemIngredientVie
     return ingredients.length > 0 ? ingredients : null;
 }
 
-const toItemView = (row: OrderItemRow): OrderItemView => ({
-    productId: row.productId,
-    itemType: row.itemType,
-    designId: row.designId,
-    ingredients: row.itemType === 'CUSTOM' ? readRecipeIngredients(row.recipeSnapshot) : null,
-    name: row.name,
-    quantity: row.quantity,
-    unitPrice: row.unitPrice,
-    lineTotal: row.lineTotal,
-    image: row.imageUrl ? { secureUrl: row.imageUrl, altText: row.imageAlt } : null,
-});
+/** Thông tin thiết kế AI hiển thị ở chi tiết đơn. Giá lấy từ bản chụp lúc đặt, không tính lại theo giá hiện tại. */
+export interface OrderItemDesignView {
+    explanation: string | null;
+    materialCost: string | null;
+    laborCost: string | null;
+    sellingPrice: string | null;
+}
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
+
+/** Đơn cũ chưa chụp lời giải thích thì dùng lời giải thích hiện có của phương án. */
+export function readDesignInfo(snapshot: unknown, fallbackExplanation: string | null): OrderItemDesignView {
+    const record = typeof snapshot === 'object' && snapshot !== null ? (snapshot as Record<string, unknown>) : {};
+    return {
+        explanation: textOrNull(record.explanation) ?? textOrNull(fallbackExplanation),
+        materialCost: textOrNull(record.materialCost),
+        laborCost: textOrNull(record.laborCost),
+        sellingPrice: textOrNull(record.sellingPrice),
+    };
+}
+
+const toItemView = (row: OrderItemRow): OrderItemView => {
+    const isCustom = row.itemType === 'CUSTOM';
+    return {
+        productId: row.productId,
+        itemType: row.itemType,
+        designId: row.designId,
+        ingredients: isCustom ? readRecipeIngredients(row.recipeSnapshot) : null,
+        design: isCustom ? readDesignInfo(row.recipeSnapshot, row.designExplanation) : null,
+        name: row.name,
+        quantity: row.quantity,
+        unitPrice: row.unitPrice,
+        lineTotal: row.lineTotal,
+        image: row.imageUrl
+            ? { secureUrl: row.imageUrl, altText: row.imageAlt }
+            : isCustom && row.designPreviewUrl
+              ? { secureUrl: row.designPreviewUrl, altText: 'Bản xem trước thiết kế AI' }
+              : null,
+    };
+};
 
 export function buildOrderSummary(order: OrderRow, items: OrderItemRow[]): OrderSummaryView {
     return {

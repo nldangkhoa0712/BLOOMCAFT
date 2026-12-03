@@ -117,3 +117,34 @@ export function describeDeliveryChange(input: {
 export function paymentStatusAfter(target: OrderStatus, paymentMethod: string, current: string): string {
     return target === 'COMPLETED' && paymentMethod === 'COD' && current === 'UNPAID' ? 'PAID' : current;
 }
+
+export interface RequiredReservation {
+    /** `p:<productId>` hoặc `i:<ingredientId>`. */
+    key: string;
+    /** Số lượng cần giữ chỗ, đơn vị nghìn (số nguyên) để so sánh chính xác với `numeric(12,3)`. */
+    thousandths: number;
+}
+
+export interface ReservationShortfall {
+    key: string;
+    required: number;
+    active: number;
+}
+
+/** Các mục cần giữ chỗ mà tổng reservation ACTIVE không đủ (kể cả thiếu hẳn). Danh sách rỗng nghĩa là đủ. */
+export function findReservationShortfalls(
+    required: readonly RequiredReservation[],
+    active: readonly RequiredReservation[],
+): ReservationShortfall[] {
+    const need = new Map<string, number>();
+    for (const entry of required) need.set(entry.key, (need.get(entry.key) ?? 0) + entry.thousandths);
+    const have = new Map<string, number>();
+    for (const entry of active) have.set(entry.key, (have.get(entry.key) ?? 0) + entry.thousandths);
+
+    const shortfalls: ReservationShortfall[] = [];
+    for (const [key, requiredQty] of need) {
+        const activeQty = have.get(key) ?? 0;
+        if (activeQty < requiredQty) shortfalls.push({ key, required: requiredQty, active: activeQty });
+    }
+    return shortfalls;
+}

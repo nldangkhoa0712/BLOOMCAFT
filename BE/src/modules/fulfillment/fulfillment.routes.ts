@@ -28,6 +28,11 @@ adminJourneyRoutes.post(
     validateBody(assignSchema),
     asyncHandler(controller.assign),
 );
+adminJourneyRoutes.get(
+    '/:journeyId/assignments',
+    validateParams(journeyParamsSchema),
+    asyncHandler(controller.assignmentHistory),
+);
 adminJourneyRoutes.post('/:journeyId/unassign', validateParams(journeyParamsSchema), asyncHandler(controller.unassign));
 adminJourneyRoutes.post(
     '/:journeyId/qc',

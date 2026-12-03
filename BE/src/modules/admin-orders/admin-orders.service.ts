@@ -206,6 +206,13 @@ export async function updateOrderStatus(
                 'PAYMENT_REQUIRED',
                 'Đơn thanh toán VNPay chưa được thanh toán nên chưa thể xác nhận. Hãy chờ khách thanh toán hoặc huỷ đơn.',
             );
+        case 'RESERVATION_MISSING':
+            throw new ApiError(
+                409,
+                'RESERVATION_MISSING',
+                'Nguyên liệu hoặc sản phẩm của đơn không còn được giữ chỗ đầy đủ nên chưa thể tiếp tục. Hãy kiểm tra tồn kho hoặc huỷ đơn.',
+                { shortfalls: result.shortfalls },
+            );
         case 'JOURNEYS_NOT_READY':
             throw new ApiError(
                 409,

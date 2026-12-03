@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JOURNEY_STATUSES, MAX_PHOTO_CAPTION_LENGTH, STEP_CODES } from './fulfillment.rules';
+import { ITEM_TYPES, JOURNEY_STATUSES, MAX_PHOTO_CAPTION_LENGTH, STEP_CODES, WORK_GROUPS } from './fulfillment.rules';
 
 export const JOURNEYS_PAGE_SIZE = 20;
 
@@ -16,6 +16,10 @@ export const journeyListQuerySchema = z
         assigned: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
         /** `true`: chỉ hành trình còn đang làm (chưa bắt đầu, đang làm, chờ kiểm tra), bỏ qua đã sẵn sàng, xong và huỷ. */
         open: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+        /** Nhóm công việc: NEW (chưa bắt đầu), DOING (đang làm, chờ QC), DONE (sẵn sàng hoặc đã bàn giao). */
+        group: z.enum(WORK_GROUPS).optional(),
+        /** Loại dòng đơn: bó hoa thiết kế AI (CUSTOM) hoặc sản phẩm có sẵn (STANDARD). */
+        itemType: z.enum(ITEM_TYPES).optional(),
         floristId: z.string().uuid().optional(),
         search: z.string().trim().min(1).max(100).optional(),
     })

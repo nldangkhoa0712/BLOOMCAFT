@@ -9,10 +9,68 @@ export type JourneyStatus = (typeof JOURNEY_STATUSES)[number];
 
 export type QcResult = 'APPROVED' | 'REJECTED';
 
+/** Nhóm công việc trên bảng của florist: mới giao, đang làm, và đã làm xong phần của mình. */
+export const WORK_GROUPS = ['NEW', 'DOING', 'DONE'] as const;
+export type WorkGroup = (typeof WORK_GROUPS)[number];
+
+export const WORK_GROUP_STATUSES: Record<WorkGroup, readonly JourneyStatus[]> = {
+    NEW: ['NOT_STARTED'],
+    DOING: ['IN_PROGRESS', 'QC_PENDING'],
+    DONE: ['READY', 'COMPLETED'],
+};
+
+export const ITEM_TYPES = ['STANDARD', 'CUSTOM'] as const;
+
 /** Bước do florist làm; QC và bàn giao chỉ admin làm. */
 export const FLORIST_STEPS: ReadonlySet<StepCode> = new Set<StepCode>(['PREPARING', 'ARRANGING', 'READY']);
 
-export const sequenceOf = (code: StepCode): number => STEP_CODES.indexOf(code) + 1;
+export interface RecipeIngredientView {
+    ingredientId: string | null;
+    code: string | null;
+    name: string;
+    unit: string;
+    quantity: string;
+}
+
+export interface RecipeView {
+    name: string | null;
+    ingredients: RecipeIngredientView[];
+    /** "Hướng dẫn" cho florist: lời giải thích của AI lúc thiết kế (đơn cũ có thể không có). */
+    instructions: string | null;
+}
+
+const asText = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
+
+/**
+ * Công thức florist cần làm theo, đọc hoàn toàn từ bản chụp lúc đặt (không join công thức/nguyên liệu sống).
+ * Trả `null` nếu dòng đơn không có công thức (sản phẩm thường chỉ lưu sku/slug).
+ */
+export function toRecipeView(snapshot: unknown): RecipeView | null {
+    if (typeof snapshot !== 'object' || snapshot === null) return null;
+    const record = snapshot as Record<string, unknown>;
+    if (!Array.isArray(record.items) || record.items.length === 0) return null;
+
+    const ingredients: RecipeIngredientView[] = [];
+    for (const raw of record.items) {
+        if (typeof raw !== 'object' || raw === null) continue;
+        const item = raw as Record<string, unknown>;
+        const name = asText(item.name);
+        const quantity = asText(item.quantity);
+        if (name === null || quantity === null) continue;
+        ingredients.push({
+            ingredientId: asText(item.ingredientId),
+            code: asText(item.code),
+            name,
+            unit: asText(item.unit) ?? '',
+            quantity,
+        });
+    }
+    if (ingredients.length === 0) return null;
+
+    return { name: asText(record.name), ingredients, instructions: asText(record.explanation) };
+}
+
+export const sequenceOf =(code: StepCode): number => STEP_CODES.indexOf(code) + 1;
 
 export interface StepState {
     code: StepCode;

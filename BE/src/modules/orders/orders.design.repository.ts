@@ -43,6 +43,7 @@ export interface DesignOrderData {
     laborCost: string | null;
     /** Giá khách đã thấy khi chọn phương án; đơn dùng đúng giá này, không tính lại theo giá nguyên liệu hiện tại. */
     price: string;
+    explanation: string | null;
     lines: DesignOrderLine[];
     existingOrder: { id: string; orderNumber: string } | null;
 }
@@ -71,6 +72,7 @@ async function loadDesignOrderData(
             id: versions.id,
             status: versions.status,
             estimatedPrice: versions.estimatedPrice,
+            explanation: versions.explanation,
             recipeId: recipes.id,
             recipeCode: recipes.recipeCode,
             recipeName: recipes.name,
@@ -131,6 +133,7 @@ async function loadDesignOrderData(
             materialCost: version.materialCost,
             laborCost: version.laborCost,
             price: version.estimatedPrice,
+            explanation: version.explanation,
             lines: itemRows.map((row) => {
                 const balance = balanceById.get(row.ingredientId);
                 return {

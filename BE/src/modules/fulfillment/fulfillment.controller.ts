@@ -46,6 +46,10 @@ export async function unassign(request: Request, response: Response): Promise<Re
     return sendSuccess(response, await service.unassignFlorist(journeyIdOf(request), request.auth!.userId));
 }
 
+export async function assignmentHistory(request: Request, response: Response): Promise<Response> {
+    return sendSuccess(response, await service.getAssignmentHistory(journeyIdOf(request)));
+}
+
 export async function startStep(request: Request, response: Response): Promise<Response> {
     return sendSuccess(
         response,

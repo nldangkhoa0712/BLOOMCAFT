@@ -400,6 +400,9 @@ export interface OrderItemRow {
     lineTotal: string;
     imageUrl: string | null;
     imageAlt: string | null;
+    /** Ảnh xem trước và lời giải thích của phương án AI (chỉ dòng `CUSTOM`). */
+    designPreviewUrl: string | null;
+    designExplanation: string | null;
 }
 
 export interface OrderHistoryRow {
@@ -443,6 +446,8 @@ export async function findItemsOfOrders(orderIds: string[]): Promise<OrderItemRo
             lineTotal: orderItemsInCommerce.lineTotal,
             imageUrl: productImagesInCatalog.secureUrl,
             imageAlt: productImagesInCatalog.altText,
+            designPreviewUrl: bouquetDesignVersionsInAiDesigner.previewUrl,
+            designExplanation: bouquetDesignVersionsInAiDesigner.explanation,
         })
         .from(orderItemsInCommerce)
         .leftJoin(

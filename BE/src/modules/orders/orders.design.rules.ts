@@ -62,6 +62,8 @@ export function buildRecipeSnapshot(input: {
     materialCost: string | null;
     laborCost: string | null;
     sellingPrice: string;
+    /** Lời giải thích của AI, dùng làm hướng dẫn cho florist; đơn cũ không có. */
+    explanation?: string | null;
     lines: readonly DesignOrderLine[];
 }) {
     return {
@@ -74,6 +76,7 @@ export function buildRecipeSnapshot(input: {
         materialCost: input.materialCost,
         laborCost: input.laborCost,
         sellingPrice: input.sellingPrice,
+        explanation: input.explanation ?? null,
         items: input.lines.map((line) => ({
             ingredientId: line.ingredientId,
             code: line.code,

@@ -3,7 +3,15 @@ import type { PaginationMeta } from '../../utils/api-response';
 import { deleteJourneyPhoto, uploadJourneyPhoto } from '../../utils/image-storage';
 import * as repository from './fulfillment.repository';
 import type { Actor, ApplyActionResult, JourneyDetailRow, JourneyListRow } from './fulfillment.repository';
-import { canActOnStep, type StepAction, type StepCode, type StepState, type TransitionFailure } from './fulfillment.rules';
+import {
+    canActOnStep,
+    toRecipeView,
+    type RecipeView,
+    type StepAction,
+    type StepCode,
+    type StepState,
+    type TransitionFailure,
+} from './fulfillment.rules';
 import type { AssignInput, JourneyListQuery, PhotoBodyInput, QcInput, StepActionInput } from './fulfillment.schema';
 
 const journeyNotFound = (): ApiError => new ApiError(404, 'JOURNEY_NOT_FOUND', 'Không tìm thấy hành trình');
@@ -35,6 +43,8 @@ export async function listJourneys(
     const { rows, total } = await repository.findJourneysPage(
         {
             status: query.status,
+            group: query.group,
+            itemType: query.itemType,
             assigned: query.assigned,
             open: query.open,
             floristId: scope.floristId ?? query.floristId,
@@ -58,9 +68,11 @@ export async function listJourneys(
     };
 }
 
-export interface JourneyDetailView extends Omit<JourneyDetailRow, 'detailSteps'> {
+export interface JourneyDetailView extends Omit<JourneyDetailRow, 'detailSteps' | 'recipeSnapshot'> {
     steps: JourneyDetailRow['detailSteps'];
     currentStep: StepCode | null;
+    /** Công thức, nguyên liệu và hướng dẫn từ bản chụp lúc đặt; `null` với đơn không có công thức. */
+    recipe: RecipeView | null;
 }
 
 /** Florist chỉ xem được hành trình mình đang phụ trách; hành trình khác trả 404 như không tồn tại. */
@@ -69,8 +81,8 @@ export async function getJourney(journeyId: string, actor: Actor): Promise<Journ
     if (!detail) throw journeyNotFound();
     if (!actor.isAdmin && detail.floristId !== actor.userId) throw journeyNotFound();
 
-    const { detailSteps, ...rest } = detail;
-    return { ...rest, steps: detailSteps, currentStep: currentStepOf(detailSteps) };
+    const { detailSteps, recipeSnapshot, ...rest } = detail;
+    return { ...rest, steps: detailSteps, currentStep: currentStepOf(detailSteps), recipe: toRecipeView(recipeSnapshot) };
 }
 
 export const listFlorists = () => repository.findFlorists();
@@ -93,7 +105,17 @@ export async function assignFlorist(journeyId: string, input: AssignInput, admin
 export async function unassignFlorist(journeyId: string, adminId: string) {
     const result = await repository.unassignFlorist(journeyId);
     if (result.status === 'JOURNEY_NOT_FOUND') throw journeyNotFound();
+    if (result.status === 'JOURNEY_CLOSED') {
+        throw new ApiError(409, 'JOURNEY_CLOSED', 'Hành trình đã xong hoặc đã huỷ, không thể bỏ phân công');
+    }
     return getJourney(journeyId, { userId: adminId, isAdmin: true });
+}
+
+/** Lịch sử phân công (admin xem): ai được giao, bởi ai, từ lúc nào đến lúc nào. */
+export async function getAssignmentHistory(journeyId: string) {
+    const history = await repository.findAssignmentHistory(journeyId);
+    if (!history) throw journeyNotFound();
+    return history;
 }
 
 function throwActionError(result: Exclude<ApplyActionResult, { status: 'OK' }>): never {
