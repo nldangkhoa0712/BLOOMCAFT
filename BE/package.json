@@ -17,6 +17,9 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:check-roles": "node scripts/check-required-roles.cjs",
+    "db:apply-indexes": "node scripts/apply-indexes.cjs",
+    "db:seed": "ts-node --files scripts/seed-demo.ts",
+    "db:integrity": "ts-node --files scripts/check-integrity.ts",
     "dev": "nodemon --watch src/**/*.ts --exec ts-node --files src/server.ts"
   },
   "keywords": [],

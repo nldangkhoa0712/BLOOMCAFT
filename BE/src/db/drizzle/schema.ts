@@ -215,6 +215,8 @@ export const ordersInCommerce = commerce.table("orders", {
 	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	index("ix_orders_created").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("ix_orders_payment_status").using("btree", table.paymentStatus.asc().nullsLast().op("text_ops")),
 	index("ix_orders_status_delivery").using("btree", table.status.asc().nullsLast().op("date_ops"), table.deliveryDate.asc().nullsLast().op("text_ops")),
 	index("ix_orders_user_created").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	foreignKey({
@@ -647,6 +649,7 @@ export const flowerJourneysInFulfillment = fulfillment.table("flower_journeys", 
 	createdAt: timestamp("created_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { precision: 3, withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	index("ix_journeys_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
 	index("ix_journeys_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 			columns: [table.orderId],
