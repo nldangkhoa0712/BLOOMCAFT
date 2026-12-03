@@ -1,12 +1,13 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { ApiError } from '../utils/api-error';
+import { logger } from '../utils/logger';
 
 export const notFoundHandler: RequestHandler = (request, _response, next) => {
     next(new ApiError(404, 'ROUTE_NOT_FOUND', `Không tìm thấy route ${request.method} ${request.path}`));
 };
 
-export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+export const errorHandler: ErrorRequestHandler = (error, request, response, _next) => {
     if (error instanceof ZodError) {
         response.status(422).json({
             success: false,
@@ -36,9 +37,9 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
         return;
     }
 
-    console.error(error);
+    logger.error('Lỗi không xử lý được', error, { method: request.method, path: request.path, requestId: response.locals.requestId });
     response.status(500).json({
         success: false,
-        error: { code: 'INTERNAL_SERVER_ERROR', message: 'Đã xảy ra lỗi nội bộ' },
+        error: { code: 'INTERNAL_SERVER_ERROR', message: 'Đã xảy ra lỗi nội bộ', ...(response.locals.requestId ? { details: { requestId: response.locals.requestId } } : {}) },
     });
 };

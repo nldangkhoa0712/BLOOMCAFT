@@ -2,8 +2,11 @@ import cors from 'cors';
 import express, { type Application } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { sql } from 'drizzle-orm';
+import { db } from './configs/db';
 import { getEnv } from './configs/env';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
+import { requestId } from './middlewares/request-id.middleware';
 import { addressRoutes } from './modules/addresses/addresses.routes';
 import { adminCatalogRoutes } from './modules/admin-catalog/admin-catalog.routes';
 import { adminIngredientRoutes } from './modules/admin-ingredients/admin-ingredients.routes';
@@ -25,18 +28,22 @@ const app: Application = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use(requestId);
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-if (env.NODE_ENV !== 'test') app.use(morgan('dev'));
+if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-app.get('/health', (_request, response) => {
-    response.status(200).json({
-        success: true,
-        data: { status: 'ok', service: 'BloomCraft Backend' },
-    });
+/** Kiểm tra cả kết nối DB để công cụ giám sát biết API thật sự dùng được. */
+app.get('/health', async (_request, response) => {
+    try {
+        await db.execute(sql`SELECT 1`);
+        response.status(200).json({ success: true, data: { status: 'ok', service: 'BloomCraft Backend' } });
+    } catch {
+        response.status(503).json({ success: false, error: { code: 'DATABASE_UNAVAILABLE', message: 'Không kết nối được cơ sở dữ liệu' } });
+    }
 });
 
 app.use('/api/v1/identity', identityRoutes);

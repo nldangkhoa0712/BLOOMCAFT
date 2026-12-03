@@ -3,6 +3,7 @@ import { toMinor } from '../orders/orders.rules';
 import { getVnpayConfig, type VnpayConfig } from './payments.config';
 import * as repository from './payments.repository';
 import { isPastExpiryGrace, outcomeOfVnpay, toGatewayAmount } from './payments.rules';
+import { logger } from '../../utils/logger';
 import {
     buildPaymentUrl,
     normalizeClientIp,
@@ -251,7 +252,7 @@ export async function sweepOverduePayments(
             else summary.skipped += 1;
         } catch (error) {
             summary.skipped += 1;
-            console.error(`Không xử lý được đơn quá hạn thanh toán ${candidate.orderNumber}:`, error);
+            logger.error('Không xử lý được đơn quá hạn thanh toán', error, { orderNumber: candidate.orderNumber });
         }
     }
     return summary;

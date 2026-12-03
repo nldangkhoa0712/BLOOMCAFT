@@ -8,6 +8,7 @@ import { generateRefreshToken, hashRefreshToken } from '../../utils/refresh-toke
 import { verifyGoogleIdToken } from './identity.google';
 import { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, isWithinResendCooldown, otpEmail, otpExpiresAt, otpMatches } from './identity.otp';
 import * as repository from './identity.repository';
+import { logger } from '../../utils/logger';
 import type {
     ForgotPasswordInput,
     GoogleLoginInput,
@@ -107,7 +108,7 @@ export async function forgotPassword(input: ForgotPasswordInput): Promise<void> 
     try {
         await sendMail({ to: user.email, ...otpEmail(user.fullName, otp) });
     } catch (error) {
-        console.error('[identity] Không gửi được email OTP', error instanceof Error ? error.message : error);
+        logger.error('Không gửi được email OTP', error);
     }
 }
 

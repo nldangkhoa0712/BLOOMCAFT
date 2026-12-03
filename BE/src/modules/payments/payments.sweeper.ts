@@ -1,4 +1,5 @@
 import { sweepOverduePayments } from './payments.service';
+import { logger } from '../../utils/logger';
 
 const DEFAULT_INTERVAL_MS = 60_000;
 
@@ -14,9 +15,9 @@ export function startPaymentSweeper(intervalMs: number = DEFAULT_INTERVAL_MS): (
         running = true;
         try {
             const { expired, paid } = await sweepOverduePayments();
-            if (expired > 0 || paid > 0) console.log(`Quét thanh toán: huỷ ${expired} đơn quá hạn, ghi nhận ${paid} đơn đã trả`);
+            if (expired > 0 || paid > 0) logger.info('Quét thanh toán', { expired, paid });
         } catch (error) {
-            console.error('Quét đơn quá hạn thanh toán thất bại:', error);
+            logger.error('Quét đơn quá hạn thanh toán thất bại', error);
         } finally {
             running = false;
         }
