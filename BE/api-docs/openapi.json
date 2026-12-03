@@ -1,0 +1,2592 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BloomCraft API",
+    "version": "1.0.0",
+    "description": "Bản mô tả tối giản sinh từ các route thật. Chi tiết trường dữ liệu xem BE/README.md."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/identity/register": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/register",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "email": "khach@example.com",
+                "password": "Valid@Test123",
+                "fullName": "Nguyễn Văn A"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identity/login": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/login",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "email": "customer@demo.bloomcraft.local",
+                "password": "Demo@12345Bloom"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identity/google": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/google",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/forgot-password": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/forgot-password",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "email": "khach@example.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identity/reset-password": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/reset-password",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "email": "khach@example.com",
+                "otp": "123456",
+                "newPassword": "Valid@Test123"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identity/refresh": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/refresh",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/logout": {
+      "post": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "POST /identity/logout",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/identity/profile": {
+      "get": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "GET /identity/profile",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Xác thực và hồ sơ"
+        ],
+        "summary": "PATCH /identity/profile",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/categories": {
+      "get": {
+        "tags": [
+          "Danh mục công khai"
+        ],
+        "summary": "GET /catalog/categories",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products": {
+      "get": {
+        "tags": [
+          "Danh mục công khai"
+        ],
+        "summary": "GET /catalog/products",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products/{slug}": {
+      "get": {
+        "tags": [
+          "Danh mục công khai"
+        ],
+        "summary": "GET /catalog/products/:slug",
+        "description": "Công khai.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": [
+          "Giỏ hàng"
+        ],
+        "summary": "GET /cart",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Giỏ hàng"
+        ],
+        "summary": "DELETE /cart",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "tags": [
+          "Giỏ hàng"
+        ],
+        "summary": "POST /cart/items",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "productId": "{{productId}}",
+                "quantity": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items/{productId}": {
+      "patch": {
+        "tags": [
+          "Giỏ hàng"
+        ],
+        "summary": "PATCH /cart/items/:productId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "quantity": 2
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Giỏ hàng"
+        ],
+        "summary": "DELETE /cart/items/:productId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": [
+          "Địa chỉ"
+        ],
+        "summary": "GET /addresses",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Địa chỉ"
+        ],
+        "summary": "POST /addresses",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{addressId}": {
+      "patch": {
+        "tags": [
+          "Địa chỉ"
+        ],
+        "summary": "PATCH /addresses/:addressId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Địa chỉ"
+        ],
+        "summary": "DELETE /addresses/:addressId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{addressId}/default": {
+      "put": {
+        "tags": [
+          "Địa chỉ"
+        ],
+        "summary": "PUT /addresses/:addressId/default",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/quote": {
+      "get": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "GET /orders/quote",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/design-quote": {
+      "get": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "GET /orders/design-quote",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/from-design": {
+      "post": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "POST /orders/from-design",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "designId": "{{designId}}",
+                "versionId": "{{versionId}}",
+                "address": {
+                  "recipientName": "Người nhận",
+                  "recipientPhone": "0901234567",
+                  "province": "TP. Hồ Chí Minh",
+                  "addressLine": "1 Nguyễn Huệ"
+                },
+                "saveAddress": false,
+                "deliveryDate": "2030-01-15"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "GET /orders",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "POST /orders",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "address": {
+                  "recipientName": "Người nhận",
+                  "recipientPhone": "0901234567",
+                  "province": "TP. Hồ Chí Minh",
+                  "addressLine": "1 Nguyễn Huệ"
+                },
+                "saveAddress": false,
+                "deliveryDate": "2030-01-15",
+                "paymentMethod": "COD"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "GET /orders/:orderId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}/pay": {
+      "post": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "POST /orders/:orderId/pay",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}/cancel": {
+      "post": {
+        "tags": [
+          "Đơn hàng (khách)"
+        ],
+        "summary": "POST /orders/:orderId/cancel",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "Đổi ý"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/vnpay/ipn": {
+      "get": {
+        "tags": [
+          "Thanh toán VNPay"
+        ],
+        "summary": "GET /payments/vnpay/ipn",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/vnpay/confirm": {
+      "post": {
+        "tags": [
+          "Thanh toán VNPay"
+        ],
+        "summary": "POST /payments/vnpay/confirm",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/designs": {
+      "get": {
+        "tags": [
+          "AI Designer"
+        ],
+        "summary": "GET /designs",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI Designer"
+        ],
+        "summary": "POST /designs",
+        "description": "Cần đăng nhập.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "prompt": "Bó hoa tặng mẹ tông hồng nhẹ nhàng",
+                "budget": 600000,
+                "colors": [
+                  "hồng"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{designId}": {
+      "get": {
+        "tags": [
+          "AI Designer"
+        ],
+        "summary": "GET /designs/:designId",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "designId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{designId}/regenerate": {
+      "post": {
+        "tags": [
+          "AI Designer"
+        ],
+        "summary": "POST /designs/:designId/regenerate",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "designId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/designs/{designId}/versions/{versionId}/select": {
+      "post": {
+        "tags": [
+          "AI Designer"
+        ],
+        "summary": "POST /designs/:designId/versions/:versionId/select",
+        "description": "Cần đăng nhập.",
+        "parameters": [
+          {
+            "name": "designId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/banners": {
+      "get": {
+        "tags": [
+          "Banner công khai"
+        ],
+        "summary": "GET /banners",
+        "description": "Công khai.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/banners": {
+      "get": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "GET /admin/banners",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "POST /admin/banners",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/banners/order": {
+      "put": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "PUT /admin/banners/order",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/banners/{id}": {
+      "patch": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "PATCH /admin/banners/:id",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "DELETE /admin/banners/:id",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/banners/{id}/image": {
+      "put": {
+        "tags": [
+          "Admin: Banner"
+        ],
+        "summary": "PUT /admin/banners/:id/image",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "Admin: Đơn hàng"
+        ],
+        "summary": "GET /admin/orders",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Admin: Đơn hàng"
+        ],
+        "summary": "GET /admin/orders/:orderId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{orderId}/delivery": {
+      "patch": {
+        "tags": [
+          "Admin: Đơn hàng"
+        ],
+        "summary": "PATCH /admin/orders/:orderId/delivery",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{orderId}/refund": {
+      "post": {
+        "tags": [
+          "Admin: Đơn hàng"
+        ],
+        "summary": "POST /admin/orders/:orderId/refund",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{orderId}/status": {
+      "patch": {
+        "tags": [
+          "Admin: Đơn hàng"
+        ],
+        "summary": "PATCH /admin/orders/:orderId/status",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "status": "CONFIRMED"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys": {
+      "get": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "GET /admin/journeys",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/florists": {
+      "get": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "GET /admin/journeys/florists",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}": {
+      "get": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "GET /admin/journeys/:journeyId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/assign": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/assign",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "floristId": "{{floristId}}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/assignments": {
+      "get": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "GET /admin/journeys/:journeyId/assignments",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/unassign": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/unassign",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/qc": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/qc",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "result": "REJECTED",
+                "remarks": "Hoa lệch màu, cần cắm lại"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/steps/{stepCode}/start": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/steps/:stepCode/start",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/steps/{stepCode}/complete": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/steps/:stepCode/complete",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/steps/{stepCode}/photos": {
+      "post": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "POST /admin/journeys/:journeyId/steps/:stepCode/photos",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/journeys/{journeyId}/photos/{photoId}": {
+      "patch": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "PATCH /admin/journeys/:journeyId/photos/:photoId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "isPublic": true
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin: Hành trình và QC"
+        ],
+        "summary": "DELETE /admin/journeys/:journeyId/photos/:photoId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys": {
+      "get": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "GET /florist/journeys",
+        "description": "Cần vai trò FLORIST.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys/{journeyId}": {
+      "get": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "GET /florist/journeys/:journeyId",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys/{journeyId}/steps/{stepCode}/start": {
+      "post": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "POST /florist/journeys/:journeyId/steps/:stepCode/start",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys/{journeyId}/steps/{stepCode}/complete": {
+      "post": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "POST /florist/journeys/:journeyId/steps/:stepCode/complete",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys/{journeyId}/steps/{stepCode}/photos": {
+      "post": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "POST /florist/journeys/:journeyId/steps/:stepCode/photos",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stepCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/florist/journeys/{journeyId}/photos/{photoId}": {
+      "patch": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "PATCH /florist/journeys/:journeyId/photos/:photoId",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "isPublic": true
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Florist: Hành trình"
+        ],
+        "summary": "DELETE /florist/journeys/:journeyId/photos/:photoId",
+        "description": "Cần vai trò FLORIST.",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin: Người dùng"
+        ],
+        "summary": "GET /admin/users",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}": {
+      "get": {
+        "tags": [
+          "Admin: Người dùng"
+        ],
+        "summary": "GET /admin/users/:userId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/roles": {
+      "put": {
+        "tags": [
+          "Admin: Người dùng"
+        ],
+        "summary": "PUT /admin/users/:userId/roles",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/lock": {
+      "post": {
+        "tags": [
+          "Admin: Người dùng"
+        ],
+        "summary": "POST /admin/users/:userId/lock",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/unlock": {
+      "post": {
+        "tags": [
+          "Admin: Người dùng"
+        ],
+        "summary": "POST /admin/users/:userId/unlock",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/recipes": {
+      "get": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "GET /admin/recipes",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "POST /admin/recipes",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/recipes/{recipeId}": {
+      "get": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "GET /admin/recipes/:recipeId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "PATCH /admin/recipes/:recipeId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "DELETE /admin/recipes/:recipeId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/recipes/{recipeId}/products": {
+      "put": {
+        "tags": [
+          "Admin: Công thức"
+        ],
+        "summary": "PUT /admin/recipes/:recipeId/products",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/products": {
+      "get": {
+        "tags": [
+          "Admin: Tồn thành phẩm"
+        ],
+        "summary": "GET /admin/inventory/products",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/products/{productId}": {
+      "get": {
+        "tags": [
+          "Admin: Tồn thành phẩm"
+        ],
+        "summary": "GET /admin/inventory/products/:productId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/products/{productId}/transactions": {
+      "get": {
+        "tags": [
+          "Admin: Tồn thành phẩm"
+        ],
+        "summary": "GET /admin/inventory/products/:productId/transactions",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/products/{productId}/receive": {
+      "post": {
+        "tags": [
+          "Admin: Tồn thành phẩm"
+        ],
+        "summary": "POST /admin/inventory/products/:productId/receive",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/products/{productId}/adjust": {
+      "post": {
+        "tags": [
+          "Admin: Tồn thành phẩm"
+        ],
+        "summary": "POST /admin/inventory/products/:productId/adjust",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/ingredients": {
+      "get": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "GET /admin/inventory/ingredients",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "POST /admin/inventory/ingredients",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/ingredients/{ingredientId}": {
+      "get": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "GET /admin/inventory/ingredients/:ingredientId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "PATCH /admin/inventory/ingredients/:ingredientId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/ingredients/{ingredientId}/transactions": {
+      "get": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "GET /admin/inventory/ingredients/:ingredientId/transactions",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/ingredients/{ingredientId}/receive": {
+      "post": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "POST /admin/inventory/ingredients/:ingredientId/receive",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory/ingredients/{ingredientId}/adjust": {
+      "post": {
+        "tags": [
+          "Admin: Nguyên liệu"
+        ],
+        "summary": "POST /admin/inventory/ingredients/:ingredientId/adjust",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories": {
+      "get": {
+        "tags": [
+          "Admin: Danh mục"
+        ],
+        "summary": "GET /admin/categories",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: Danh mục"
+        ],
+        "summary": "POST /admin/categories",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories/{id}": {
+      "patch": {
+        "tags": [
+          "Admin: Danh mục"
+        ],
+        "summary": "PATCH /admin/categories/:id",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "GET /admin/products",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "POST /admin/products",
+        "description": "Cần vai trò ADMIN.",
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "get": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "GET /admin/products/:id",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "PATCH /admin/products/:id",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/images": {
+      "post": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "POST /admin/products/:id/images",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/images/order": {
+      "put": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "PUT /admin/products/:id/images/order",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/images/{imageId}": {
+      "patch": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "PATCH /admin/products/:id/images/:imageId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin: Sản phẩm"
+        ],
+        "summary": "DELETE /admin/products/:id/images/:imageId",
+        "description": "Cần vai trò ADMIN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công: { success: true, data }"
+          },
+          "4XX": {
+            "description": "Lỗi: { success: false, error: { code, message } }"
+          }
+        }
+      }
+    }
+  }
+}

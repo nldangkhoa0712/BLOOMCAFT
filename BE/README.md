@@ -295,7 +295,7 @@ Quy tắc:
 
 ### Quản trị tồn kho
 
-Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`). Mọi thao tác ghi chạy trong một transaction: khóa dòng tồn (`FOR UPDATE`), cập nhật số lượng và ghi sổ `inventory_transactions` kèm `created_by` là admin thực hiện. Không có seed: dòng tồn được tạo ở lần nhập kho đầu tiên, và sản phẩm chưa có dòng tồn được coi là hết hàng.
+Yêu cầu `Authorization: Bearer <accessToken>` và role `ADMIN` (thiếu đăng nhập trả `401`, sai role trả `403`). Mọi thao tác ghi chạy trong một transaction: khóa dòng tồn (`FOR UPDATE`), cập nhật số lượng và ghi sổ `inventory_transactions` kèm `created_by` là admin thực hiện. Dòng tồn được tạo ở lần nhập kho đầu tiên (hoặc bằng `pnpm db:seed` cho dữ liệu demo), và sản phẩm chưa có dòng tồn được coi là hết hàng.
 
 #### Tồn kho thành phẩm (`/admin/inventory/products`)
 
@@ -384,7 +384,9 @@ Mỗi đơn vị của mỗi dòng đơn có một hành trình với 5 bước 
 
 ## Migration
 
-Migration mới nhất: `src/db/drizzle/0002_add_password_reset_and_social.sql` (bảng `identity.password_reset_otps`, `identity.social_accounts`). **Chưa được áp lên database**: cần người dùng duyệt rồi chạy file SQL trong một transaction (giống cách đã áp `0001_add_banners.sql`). Chưa áp thì `POST /identity/forgot-password` và `POST /identity/google` sẽ lỗi 500 vì thiếu bảng; các API khác không bị ảnh hưởng. Chưa có file snapshot `meta/0002_snapshot.json` (sinh bằng `drizzle-kit generate` khi cần).
+Các migration `0001`–`0003` (banner, OTP đặt lại mật khẩu và đăng nhập Google, giao dịch thanh toán) **đã được áp lên database** bằng cách chạy tay file SQL. Journal `meta/_journal.json` chưa có mục cho `0003` và thiếu snapshot `0002`–`0003` nên **không dùng `pnpm db:migrate`**: nó sẽ chạy lại các bảng đã có và lỗi.
+
+Chỉ mục truy vấn bổ sung nằm ở `scripts/sql/add-query-indexes.sql` (idempotent): áp bằng `pnpm db:apply-indexes`.
 
 > **Lưu ý khi áp migration.** Database hiện tại được tạo bằng `drizzle-kit pull`, chưa có bảng `drizzle.__drizzle_migrations`, và các bảng của `0000` đã tồn tại sẵn. Vì vậy `pnpm db:migrate` sẽ cố chạy lại `0000` và lỗi. `0001` đã được áp thủ công (chạy riêng file SQL trong một transaction). Trước khi dùng `db:migrate` cho migration sau, cần đánh dấu `0000` và `0001` là đã chạy.
 >
@@ -427,6 +429,18 @@ Ba biến `CLOUDINARY_*` dùng chung cho ảnh sản phẩm và ảnh banner. Th
 
 Cookie refresh dùng `HttpOnly`, `SameSite=Lax`, path `/api/v1/identity`; `Secure` luôn bật trong production hoặc khi `COOKIE_SECURE=true`. CORS chỉ cho phép đúng `CORS_ORIGIN` và bật credentials.
 
+## Dữ liệu demo, kiểm tra toàn vẹn và tài liệu API
+
+```bash
+pnpm db:seed          # tạo tài khoản, danh mục, sản phẩm, nguyên liệu demo (chạy lại không nhân đôi)
+pnpm db:integrity     # kiểm tra toàn vẹn dữ liệu (chỉ đọc), thoát mã 1 nếu có vi phạm
+pnpm db:apply-indexes # áp chỉ mục bổ sung (idempotent)
+```
+
+- Seed dùng email `@demo.bloomcraft.local` và mã `DEMO-…` để tách khỏi dữ liệu test (`TEST…`). Mật khẩu lấy từ `DEMO_PASSWORD` (mặc định ghi trong `scripts/seed-demo.ts`).
+- `api-docs/`: Postman collection (`BloomCraft.postman_collection.json`), environment và `openapi.json` (mô tả tối giản các route; chi tiết trường dữ liệu xem các phần trên).
+- Log ghi dạng JSON một dòng, che trường nhạy cảm (mật khẩu, token, khoá). Mỗi phản hồi có header `X-Request-Id`; lỗi 500 trả kèm `details.requestId` để tra log. `GET /health` kiểm tra cả kết nối DB (503 nếu lỗi).
+
 ## Kiểm tra chất lượng
 
 ```bash
@@ -437,4 +451,4 @@ pnpm test
 pnpm test:integration
 ```
 
-Integration suite kết nối trực tiếp PostgreSQL thật qua `DATABASE_URL`. Mọi record được tạo có marker `TEST` và được giữ lại để nhận diện, không tự xóa sau test. Chỉ chạy suite trên database mà bạn cho phép chứa dữ liệu kiểm thử.
+Integration suite kết nối trực tiếp PostgreSQL thật qua `DATABASE_URL`. Các test mới dọn dữ liệu `TEST` (kể cả tài khoản) sau khi chạy; một số test cũ vẫn để lại tài khoản `test.*@bloomcraft.local`. Chỉ chạy suite trên database mà bạn cho phép chứa dữ liệu kiểm thử. `tests/integration/e2e-roles-and-flow.integration.test.ts` kiểm tra ma trận phân quyền và luồng mua COD → florist → QC → giao hàng.

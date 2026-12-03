@@ -1,0 +1,2531 @@
+{
+  "info": {
+    "name": "BloomCraft API",
+    "description": "Bộ request cho BloomCraft. Chạy \"Đăng nhập\" trước: token tự lưu vào biến accessToken. Tài khoản demo: xem README (pnpm db:seed).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "journeyId",
+      "value": ""
+    },
+    {
+      "key": "designId",
+      "value": ""
+    },
+    {
+      "key": "versionId",
+      "value": ""
+    },
+    {
+      "key": "floristId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Xác thực và hồ sơ",
+      "item": [
+        {
+          "name": "POST /identity/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "register"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"khach@example.com\",\n  \"password\": \"Valid@Test123\",\n  \"fullName\": \"Nguyễn Văn A\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /identity/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "login"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@demo.bloomcraft.local\",\n  \"password\": \"Demo@12345Bloom\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.success && body.data && body.data.accessToken) { pm.collectionVariables.set(\"accessToken\", body.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /identity/google",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "google"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /identity/forgot-password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "forgot-password"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"khach@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /identity/reset-password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "reset-password"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"khach@example.com\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"Valid@Test123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /identity/refresh",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "refresh"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /identity/logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "logout"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "GET /identity/profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "profile"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "PATCH /identity/profile",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/identity/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "identity",
+                "profile"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Danh mục công khai",
+      "item": [
+        {
+          "name": "GET /catalog/categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "categories"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /catalog/products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "products"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /catalog/products/:slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/products/{{slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "products",
+                "{{slug}}"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Giỏ hàng",
+      "item": [
+        {
+          "name": "GET /cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "DELETE /cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /cart/items",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /cart/items/:productId",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "{{productId}}"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /cart/items/:productId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "{{productId}}"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Địa chỉ",
+      "item": [
+        {
+          "name": "GET /addresses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "addresses"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /addresses",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "addresses"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "PATCH /addresses/:addressId",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "PUT /addresses/:addressId/default",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}/default",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}",
+                "default"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "DELETE /addresses/:addressId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đơn hàng (khách)",
+      "item": [
+        {
+          "name": "GET /orders/quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "quote"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "GET /orders/design-quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/design-quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "design-quote"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /orders/from-design",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/from-design",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "from-design"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"designId\": \"{{designId}}\",\n  \"versionId\": \"{{versionId}}\",\n  \"address\": {\n    \"recipientName\": \"Người nhận\",\n    \"recipientPhone\": \"0901234567\",\n    \"province\": \"TP. Hồ Chí Minh\",\n    \"addressLine\": \"1 Nguyễn Huệ\"\n  },\n  \"saveAddress\": false,\n  \"deliveryDate\": \"2030-01-15\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": {\n    \"recipientName\": \"Người nhận\",\n    \"recipientPhone\": \"0901234567\",\n    \"province\": \"TP. Hồ Chí Minh\",\n    \"addressLine\": \"1 Nguyễn Huệ\"\n  },\n  \"saveAddress\": false,\n  \"deliveryDate\": \"2030-01-15\",\n  \"paymentMethod\": \"COD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /orders/:orderId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/pay",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "pay"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Đổi ý\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Thanh toán VNPay",
+      "item": [
+        {
+          "name": "GET /payments/vnpay/ipn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/vnpay/ipn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "vnpay",
+                "ipn"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "POST /payments/vnpay/confirm",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/vnpay/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "vnpay",
+                "confirm"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Designer",
+      "item": [
+        {
+          "name": "GET /designs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/designs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "designs"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /designs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/designs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "designs"
+              ]
+            },
+            "description": "Cần đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Bó hoa tặng mẹ tông hồng nhẹ nhàng\",\n  \"budget\": 600000,\n  \"colors\": [\n    \"hồng\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /designs/:designId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/designs/{{designId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "designs",
+                "{{designId}}"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /designs/:designId/regenerate",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/designs/{{designId}}/regenerate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "designs",
+                "{{designId}}",
+                "regenerate"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        },
+        {
+          "name": "POST /designs/:designId/versions/:versionId/select",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/designs/{{designId}}/versions/{{versionId}}/select",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "designs",
+                "{{designId}}",
+                "versions",
+                "{{versionId}}",
+                "select"
+              ]
+            },
+            "description": "Cần đăng nhập."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Banner công khai",
+      "item": [
+        {
+          "name": "GET /banners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banners"
+              ]
+            },
+            "description": "Công khai.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Banner",
+      "item": [
+        {
+          "name": "GET /admin/banners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/banners",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /admin/banners/order",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners",
+                "order"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/banners/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners",
+                "{{id}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PUT /admin/banners/:id/image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners/{{id}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners",
+                "{{id}}",
+                "image"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/banners/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/banners/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "banners",
+                "{{id}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Đơn hàng",
+      "item": [
+        {
+          "name": "GET /admin/orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/orders/:orderId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/orders/:orderId/delivery",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}/delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "delivery"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/orders/:orderId/refund",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}/refund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "refund"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/orders/:orderId/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Hành trình và QC",
+      "item": [
+        {
+          "name": "GET /admin/journeys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/journeys/florists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/florists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "florists"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/journeys/:journeyId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/assign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "assign"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floristId\": \"{{floristId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /admin/journeys/:journeyId/assignments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "assignments"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/unassign",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/unassign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "unassign"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/qc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/qc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "qc"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"REJECTED\",\n  \"remarks\": \"Hoa lệch màu, cần cắm lại\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/steps/:stepCode/start",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/steps/PREPARING/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "start"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/steps/:stepCode/complete",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/steps/PREPARING/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "complete"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/journeys/:journeyId/steps/:stepCode/photos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/steps/PREPARING/photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "photos"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /admin/journeys/:journeyId/photos/:photoId",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/photos/{{photoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "photos",
+                "{{photoId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isPublic\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/journeys/:journeyId/photos/:photoId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/journeys/{{journeyId}}/photos/{{photoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "journeys",
+                "{{journeyId}}",
+                "photos",
+                "{{photoId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Florist: Hành trình",
+      "item": [
+        {
+          "name": "GET /florist/journeys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys"
+              ]
+            },
+            "description": "Cần vai trò FLORIST."
+          }
+        },
+        {
+          "name": "GET /florist/journeys/:journeyId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}"
+              ]
+            },
+            "description": "Cần vai trò FLORIST."
+          }
+        },
+        {
+          "name": "POST /florist/journeys/:journeyId/steps/:stepCode/start",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}/steps/PREPARING/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "start"
+              ]
+            },
+            "description": "Cần vai trò FLORIST."
+          }
+        },
+        {
+          "name": "POST /florist/journeys/:journeyId/steps/:stepCode/complete",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}/steps/PREPARING/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "complete"
+              ]
+            },
+            "description": "Cần vai trò FLORIST."
+          }
+        },
+        {
+          "name": "POST /florist/journeys/:journeyId/steps/:stepCode/photos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}/steps/PREPARING/photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}",
+                "steps",
+                "PREPARING",
+                "photos"
+              ]
+            },
+            "description": "Cần vai trò FLORIST.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /florist/journeys/:journeyId/photos/:photoId",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}/photos/{{photoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}",
+                "photos",
+                "{{photoId}}"
+              ]
+            },
+            "description": "Cần vai trò FLORIST.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isPublic\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /florist/journeys/:journeyId/photos/:photoId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/florist/journeys/{{journeyId}}/photos/{{photoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "florist",
+                "journeys",
+                "{{journeyId}}",
+                "photos",
+                "{{photoId}}"
+              ]
+            },
+            "description": "Cần vai trò FLORIST."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Người dùng",
+      "item": [
+        {
+          "name": "GET /admin/users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/users/:userId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PUT /admin/users/:userId/roles",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{userId}}",
+                "roles"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/users/:userId/lock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/lock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{userId}}",
+                "lock"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/users/:userId/unlock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{userId}}",
+                "unlock"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Công thức",
+      "item": [
+        {
+          "name": "GET /admin/recipes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/recipes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/recipes/:recipeId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes/{{recipeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/recipes/:recipeId",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes/{{recipeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "DELETE /admin/recipes/:recipeId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes/{{recipeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PUT /admin/recipes/:recipeId/products",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/recipes/{{recipeId}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "recipes",
+                "{{recipeId}}",
+                "products"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Tồn thành phẩm",
+      "item": [
+        {
+          "name": "GET /admin/inventory/products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "products"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/inventory/products/:productId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/inventory/products/:productId/transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/products/{{productId}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "products",
+                "{{productId}}",
+                "transactions"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/inventory/products/:productId/receive",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/products/{{productId}}/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "products",
+                "{{productId}}",
+                "receive"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/inventory/products/:productId/adjust",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/products/{{productId}}/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "products",
+                "{{productId}}",
+                "adjust"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Nguyên liệu",
+      "item": [
+        {
+          "name": "GET /admin/inventory/ingredients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/inventory/ingredients",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/inventory/ingredients/:ingredientId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients/{{ingredientId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients",
+                "{{ingredientId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/inventory/ingredients/:ingredientId",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients/{{ingredientId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients",
+                "{{ingredientId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/inventory/ingredients/:ingredientId/transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients/{{ingredientId}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients",
+                "{{ingredientId}}",
+                "transactions"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/inventory/ingredients/:ingredientId/receive",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients/{{ingredientId}}/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients",
+                "{{ingredientId}}",
+                "receive"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/inventory/ingredients/:ingredientId/adjust",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/inventory/ingredients/{{ingredientId}}/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "inventory",
+                "ingredients",
+                "{{ingredientId}}",
+                "adjust"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Danh mục",
+      "item": [
+        {
+          "name": "GET /admin/categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/categories",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/categories/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "categories",
+                "{{id}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin: Sản phẩm",
+      "item": [
+        {
+          "name": "GET /admin/products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/products",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "GET /admin/products/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/products/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "POST /admin/products/:id/images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}",
+                "images"
+              ]
+            },
+            "description": "Cần vai trò ADMIN.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /admin/products/:id/images/order",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}/images/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}",
+                "images",
+                "order"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "PATCH /admin/products/:id/images/:imageId",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}/images/{{imageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}",
+                "images",
+                "{{imageId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        },
+        {
+          "name": "DELETE /admin/products/:id/images/:imageId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/{{id}}/images/{{imageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "{{id}}",
+                "images",
+                "{{imageId}}"
+              ]
+            },
+            "description": "Cần vai trò ADMIN."
+          }
+        }
+      ]
+    }
+  ]
+}
