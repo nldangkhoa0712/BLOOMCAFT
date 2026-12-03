@@ -91,6 +91,21 @@ runIntegration('Đặt mua bó hoa thiết kế bằng AI với PostgreSQL thậ
         for (const journey of list.body.data as Array<{ id: string }>) {
             const base = `/api/v1/admin/journeys/${journey.id}`;
             for (const [code, action] of [['PREPARING', 'start'], ['PREPARING', 'complete'], ['ARRANGING', 'start'], ['ARRANGING', 'complete']] as const) {
+                if (code === 'ARRANGING' && action === 'complete') {
+                    // Hoàn thành bước cắm hoa đòi có ảnh thành phẩm; ghi thẳng DB vì test không gọi Cloudinary.
+                    const [arranging] = await dbModule.db
+                        .select({ id: schema.journeyStepsInFulfillment.id })
+                        .from(schema.journeyStepsInFulfillment)
+                        .where(and(eq(schema.journeyStepsInFulfillment.journeyId, journey.id), eq(schema.journeyStepsInFulfillment.stepCode, 'ARRANGING')));
+                    const [adminUser] = await dbModule.db.select({ id: schema.usersInIdentity.id }).from(schema.usersInIdentity).where(eq(schema.usersInIdentity.email, emails.admin));
+                    await dbModule.db.insert(schema.journeyPhotosInFulfillment).values({
+                        stepId: arranging!.id,
+                        cloudinaryPublicId: `TEST/${marker}/${journey.id}`,
+                        secureUrl: 'https://example.com/arranged.jpg',
+                        isPublic: false,
+                        uploadedBy: adminUser!.id,
+                    });
+                }
                 expect((await request(app).post(`${base}/steps/${code}/${action}`).set(auth(tokens.admin)).send({})).status).toBe(200);
             }
             expect((await request(app).post(`${base}/qc`).set(auth(tokens.admin)).send({ result: 'APPROVED' })).status).toBe(200);

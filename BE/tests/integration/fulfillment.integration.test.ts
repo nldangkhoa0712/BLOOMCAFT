@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -99,6 +99,22 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
 
     const step = (base: string, journeyId: string, token: string, code: string, action: 'start' | 'complete') =>
         request(app).post(`${base}/${journeyId}/steps/${code}/${action}`).set(auth(token)).send({});
+
+    /** Ảnh ghi thẳng DB (test không gọi Cloudinary): hoàn thành ARRANGING đòi có ít nhất một ảnh thành phẩm. */
+    async function addPhotoRow(journeyId: string, code: string, uploadedBy: string, isPublic = false) {
+        const [stepRow] = await dbModule.db
+            .select({ id: schema.journeyStepsInFulfillment.id })
+            .from(schema.journeyStepsInFulfillment)
+            .where(and(eq(schema.journeyStepsInFulfillment.journeyId, journeyId), eq(schema.journeyStepsInFulfillment.stepCode, code)));
+        await dbModule.db.insert(schema.journeyPhotosInFulfillment).values({
+            stepId: stepRow!.id,
+            cloudinaryPublicId: `TEST/${marker}/${randomUUID()}`,
+            secureUrl: 'https://example.com/arranged.jpg',
+            caption: null,
+            isPublic,
+            uploadedBy,
+        });
+    }
 
     async function journeysOf(orderNumber: string) {
         const response = await request(app).get('/api/v1/admin/journeys').query({ search: orderNumber, limit: 50 }).set(admin());
@@ -223,6 +239,11 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
         expect((await step(base, first!.id, tokens.florist, 'PREPARING', 'start')).status).toBe(200);
         expect((await step(base, first!.id, tokens.florist, 'PREPARING', 'complete')).status).toBe(200);
         expect((await step(base, first!.id, tokens.florist, 'ARRANGING', 'start')).status).toBe(200);
+        // Chưa có ảnh thành phẩm thì chưa hoàn thành được bước cắm hoa, và bước vẫn đang làm.
+        const noPhoto = await step(base, first!.id, tokens.florist, 'ARRANGING', 'complete');
+        expect(noPhoto.status).toBe(409);
+        expect(noPhoto.body.error.code).toBe('PHOTO_REQUIRED');
+        await addPhotoRow(first!.id, 'ARRANGING', ids.florist);
         const arranged = await step(base, first!.id, tokens.florist, 'ARRANGING', 'complete');
         expect(arranged.status).toBe(200);
         expect(arranged.body.data.status).toBe('QC_PENDING');
@@ -269,6 +290,7 @@ runIntegration('Phân công florist, hành trình hoa và QC với PostgreSQL th
         // Bó thứ hai do admin làm thay, rồi đơn mới được giao
         const adminBase = '/api/v1/admin/journeys';
         for (const [code, action] of [['PREPARING', 'start'], ['PREPARING', 'complete'], ['ARRANGING', 'start'], ['ARRANGING', 'complete']] as const) {
+            if (code === 'ARRANGING' && action === 'complete') await addPhotoRow(second!.id, 'ARRANGING', ids.florist);
             expect((await step(adminBase, second!.id, tokens.admin, code, action)).status).toBe(200);
         }
         expect((await request(app).post(`${adminBase}/${second!.id}/qc`).set(admin()).send({ result: 'APPROVED' })).status).toBe(200);
