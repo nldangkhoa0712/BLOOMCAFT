@@ -20,6 +20,7 @@ export const stepStatusSchema = z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED', '
 export const journeyStatusSchema = z.enum(['NOT_STARTED', 'IN_PROGRESS', 'QC_PENDING', 'READY', 'COMPLETED', 'CANCELLED'])
 
 const stepStateSchema = z.object({ code: stepCodeSchema, status: stepStatusSchema })
+export const itemTypeSchema = z.enum(['STANDARD', 'CUSTOM'])
 
 const journeySummarySchema = z.object({
   createdAt: z.string(),
@@ -29,6 +30,7 @@ const journeySummarySchema = z.object({
   floristName: z.string().nullable(),
   id: z.string().uuid(),
   itemName: z.string(),
+  itemType: itemTypeSchema,
   orderId: z.string().uuid(),
   orderNumber: z.string(),
   status: journeyStatusSchema,
@@ -45,15 +47,33 @@ const photoSchema = z.object({
   secureUrl: z.string(),
 })
 
+/** Công thức florist làm theo, đọc từ bản chụp lúc đặt; 
+ull với sản phẩm có sẵn. */
+const recipeSchema = z.object({
+  ingredients: z.array(
+    z.object({
+      code: z.string().nullable(),
+      ingredientId: z.string().nullable(),
+      name: z.string(),
+      quantity: z.string(),
+      unit: z.string(),
+    }),
+  ),
+  instructions: z.string().nullable(),
+  name: z.string().nullable(),
+})
+
 const journeyDetailSchema = z.object({
   completedAt: z.string().nullable(),
   createdAt: z.string(),
   currentStep: stepCodeSchema.nullable(),
   deliveryDate: z.string(),
+  deliveryNote: z.string().nullable(),
   floristId: z.string().uuid().nullable(),
   floristName: z.string().nullable(),
   id: z.string().uuid(),
   itemName: z.string(),
+  itemType: itemTypeSchema,
   orderId: z.string().uuid(),
   orderNumber: z.string(),
   qualityChecks: z.array(
@@ -66,6 +86,7 @@ const journeyDetailSchema = z.object({
       reviewerName: z.string(),
     }),
   ),
+  recipe: recipeSchema.nullable(),
   recipientName: z.string(),
   startedAt: z.string().nullable(),
   status: journeyStatusSchema,
@@ -92,9 +113,21 @@ const floristSchema = z.object({
   id: z.string().uuid(),
 })
 
+const assignmentSchema = z.object({
+  assignedAt: z.string(),
+  assignedById: z.string().uuid().nullable(),
+  assignedByName: z.string().nullable(),
+  floristId: z.string().uuid(),
+  floristName: z.string(),
+  id: z.string().uuid(),
+  note: z.string().nullable(),
+  unassignedAt: z.string().nullable(),
+})
+
 const listResponseSchema = apiSuccessSchema(z.array(journeySummarySchema)).extend({ meta: paginationMetaSchema })
 const detailResponseSchema = apiSuccessSchema(journeyDetailSchema)
 const floristsResponseSchema = apiSuccessSchema(z.array(floristSchema))
+const assignmentsResponseSchema = apiSuccessSchema(z.array(assignmentSchema))
 
 export type JourneyScope = 'admin' | 'florist'
 
@@ -130,6 +163,13 @@ export function createJourneyService(client: AxiosInstance, scope: JourneyScope)
 
     assign: (journeyId: string, payload: AssignPayload) =>
       run(() => client.post(`${journeyPath(journeyId)}/assign`, payload), parseDetail),
+
+    /** Lịch sử phân công (chỉ admin; florist không có đường dẫn này). */
+    assignments: (journeyId: string) =>
+      run(
+        () => client.get(`${journeyPath(journeyId)}/assignments`),
+        (data) => assignmentsResponseSchema.parse(data).data,
+      ),
 
     completeStep: (journeyId: string, step: StepCode, note?: string) =>
       run(() => client.post(`${journeyPath(journeyId)}/steps/${step}/complete`, note ? { note } : {}), parseDetail),
@@ -168,3 +208,5 @@ export type JourneyService = ReturnType<typeof createJourneyService>
 export type JourneyDetailSchema = z.infer<typeof journeyDetailSchema>
 export type JourneySummarySchema = z.infer<typeof journeySummarySchema>
 export type FloristSchema = z.infer<typeof floristSchema>
+export type AssignmentSchema = z.infer<typeof assignmentSchema>
+export type RecipeSchema = z.infer<typeof recipeSchema>

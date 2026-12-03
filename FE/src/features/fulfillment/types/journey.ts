@@ -1,5 +1,6 @@
 import type { PaginationMeta } from '@/features/catalog/types/catalog'
 import type {
+  AssignmentSchema,
   FloristSchema,
   JourneyDetailSchema,
   JourneySummarySchema,
@@ -13,6 +14,10 @@ export type JourneySummary = JourneySummarySchema
 export type JourneyDetail = JourneyDetailSchema
 export type JourneyStepDetail = JourneyDetailSchema['steps'][number]
 export type Florist = FloristSchema
+export type AssignmentHistoryEntry = AssignmentSchema
+export type ItemType = 'CUSTOM' | 'STANDARD'
+/** Nhóm công việc trên bảng của florist. */
+export type WorkGroup = 'DOING' | 'DONE' | 'NEW'
 
 export interface JourneyListResult {
   journeys: JourneySummary[]
@@ -22,6 +27,8 @@ export interface JourneyListResult {
 export interface JourneyListParams {
   assigned?: boolean | undefined
   floristId?: string | undefined
+  group?: WorkGroup | undefined
+  itemType?: ItemType | undefined
   limit?: number | undefined
   /** Chỉ hành trình còn đang làm (chưa bắt đầu, đang làm, chờ kiểm tra). */
   open?: boolean | undefined

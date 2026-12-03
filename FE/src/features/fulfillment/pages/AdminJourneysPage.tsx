@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { AdminSelect } from '@/features/admin/components/AdminSelect'
 import { FilterLabel } from '@/features/fulfillment/components/FilterLabel'
 import { JourneyList } from '@/features/fulfillment/components/JourneyList'
+import { useFloristsQuery } from '@/features/fulfillment/hooks/useJourneys'
 import type { JourneyListParams, JourneyStatus } from '@/features/fulfillment/types/journey'
 import { journeyStatusLabels, journeyStatusValues } from '@/features/fulfillment/utils/journeyHelpers'
 
@@ -15,10 +16,12 @@ function readParams(searchParams: URLSearchParams): JourneyListParams {
   const page = Number(searchParams.get('page'))
   const status = searchParams.get('status') as JourneyStatus | null
   const assigned = searchParams.get('assigned')
+  const itemType = searchParams.get('itemType')
 
   return {
     assigned: assigned === 'true' ? true : assigned === 'false' ? false : undefined,
     floristId: searchParams.get('floristId') || undefined,
+    itemType: itemType === 'CUSTOM' || itemType === 'STANDARD' ? itemType : undefined,
     limit: PAGE_SIZE,
     page: Number.isInteger(page) && page > 0 ? page : 1,
     search: searchParams.get('search')?.trim() || undefined,
@@ -29,6 +32,7 @@ function readParams(searchParams: URLSearchParams): JourneyListParams {
 export function AdminJourneysPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const params = readParams(searchParams)
+  const floristsQuery = useFloristsQuery()
   const [searchDraft, setSearchDraft] = useState(params.search ?? '')
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export function AdminJourneysPage() {
     return () => window.clearTimeout(timer)
   }, [searchDraft, setSearchParams])
 
-  function setFilter(key: 'assigned' | 'status', value: string) {
+  function setFilter(key: 'assigned' | 'floristId' | 'itemType' | 'status', value: string) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
@@ -68,7 +72,7 @@ export function AdminJourneysPage() {
         Mỗi bó hoa của đơn đã xác nhận có một hành trình: chuẩn bị, cắm hoa, kiểm tra, sẵn sàng, bàn giao.
       </Text>
 
-      <Box display="grid" gap="3" gridTemplateColumns={{ base: '1fr', md: '2fr 1fr 1fr' }} my="6">
+      <Box display="grid" gap="3" gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: '2fr repeat(4, 1fr)' }} my="6">
         <Box>
           <FilterLabel htmlFor="journey-search">
             Tìm theo mã đơn</FilterLabel>
@@ -106,6 +110,25 @@ export function AdminJourneysPage() {
             <option value="true">Đã phân công</option>
           </AdminSelect>
         </Box>
+        <Box>
+          <FilterLabel htmlFor="journey-item-type">Loại bó hoa</FilterLabel>
+          <AdminSelect id="journey-item-type" onChange={(event) => setFilter('itemType', event.target.value)} value={params.itemType ?? ''}>
+            <option value="">Tất cả</option>
+            <option value="CUSTOM">Thiết kế AI</option>
+            <option value="STANDARD">Sản phẩm thường</option>
+          </AdminSelect>
+        </Box>
+        <Box>
+          <FilterLabel htmlFor="journey-florist">Florist</FilterLabel>
+          <AdminSelect id="journey-florist" onChange={(event) => setFilter('floristId', event.target.value)} value={params.floristId ?? ''}>
+            <option value="">Tất cả</option>
+            {(floristsQuery.data ?? []).map((florist) => (
+              <option key={florist.id} value={florist.id}>
+                {florist.fullName}
+              </option>
+            ))}
+          </AdminSelect>
+        </Box>
       </Box>
 
       <JourneyList
@@ -120,6 +143,7 @@ export function AdminJourneysPage() {
           window.scrollTo({ top: 0 })
         }}
         params={params}
+        quickAssign
         scope="admin"
       />
     </Box>

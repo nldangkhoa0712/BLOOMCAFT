@@ -6,6 +6,7 @@ import { AdminSelect } from '@/features/admin/components/AdminSelect'
 import type { JourneyScope } from '@/features/fulfillment/api/journeyService'
 import { FilterLabel } from '@/features/fulfillment/components/FilterLabel'
 import { JourneyStatusBadge, StepStatusBadge } from '@/features/fulfillment/components/JourneyBadges'
+import { AssignmentHistoryPanel, ItemTypeBadge, RecipePanel } from '@/features/fulfillment/components/JourneyPanels'
 import { PhotoUploader } from '@/features/fulfillment/components/PhotoUploader'
 import {
   useAddPhotoMutation,
@@ -16,19 +17,12 @@ import {
   useStepMutation,
 } from '@/features/fulfillment/hooks/useJourneys'
 import type { JourneyDetail, StepAction, StepCode } from '@/features/fulfillment/types/journey'
+import { cardProps } from '@/features/fulfillment/utils/cardStyles'
 import { actionLabel, availableActions, stepLabels } from '@/features/fulfillment/utils/journeyHelpers'
 import { FormErrorAlert } from '@/features/identity/components/FormErrorAlert'
 import { normalizeApiError } from '@/shared/api/errors'
 import { formatDateOnly, formatDateTime } from '@/shared/lib/formatDate'
 import { PrimaryButton } from '@/shared/ui/PrimaryButton'
-
-const cardProps = {
-  bg: 'surface.card',
-  borderColor: 'border.default',
-  borderRadius: '2xl',
-  borderWidth: '1px',
-  p: { base: '4', md: '6' },
-} as const
 
 function AssignPanel({ journey }: { journey: JourneyDetail }) {
   const floristsQuery = useFloristsQuery()
@@ -211,7 +205,10 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
               ) : null}
             </Text>
           </Box>
-          <JourneyStatusBadge status={journey.status} />
+          <HStack gap="2">
+            <ItemTypeBadge itemType={journey.itemType} />
+            <JourneyStatusBadge status={journey.status} />
+          </HStack>
         </HStack>
       </Box>
 
@@ -239,6 +236,8 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
       ) : null}
 
       {canQc ? <QcPanel journey={journey} /> : null}
+
+      <RecipePanel journey={journey} />
 
       <Box {...cardProps}>
         <Heading as="h2" color="text.heading" size="lg">
@@ -304,6 +303,7 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
       </Box>
 
       {scope === 'admin' ? <AssignPanel journey={journey} /> : null}
+      {scope === 'admin' ? <AssignmentHistoryPanel journeyId={journey.id} /> : null}
 
       {journey.qualityChecks.length > 0 ? (
         <Box {...cardProps}>

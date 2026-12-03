@@ -1,7 +1,9 @@
 import { Box, HStack, Text } from '@chakra-ui/react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { JourneyStatusBadge } from '@/features/fulfillment/components/JourneyBadges'
+import { ItemTypeBadge } from '@/features/fulfillment/components/JourneyPanels'
 import type { JourneySummary } from '@/features/fulfillment/types/journey'
 import { completedCount, stepLabels } from '@/features/fulfillment/utils/journeyHelpers'
 import { formatDateOnly } from '@/shared/lib/formatDate'
@@ -10,12 +12,14 @@ const linkClass =
   'font-heading text-lg font-semibold text-text-heading no-underline hover:text-primary-main focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-main'
 
 interface JourneyCardProps {
+  /** Phần thao tác thêm dưới thẻ (ví dụ chọn florist nhanh cho admin). */
+  actions?: ReactNode
   journey: JourneySummary
   /** Đường dẫn tới trang chi tiết (khác nhau giữa admin và florist). */
   to: string
 }
 
-export function JourneyCard({ journey, to }: JourneyCardProps) {
+export function JourneyCard({ actions, journey, to }: JourneyCardProps) {
   return (
     <Box
       as="li"
@@ -35,7 +39,10 @@ export function JourneyCard({ journey, to }: JourneyCardProps) {
             {journey.itemName}
           </Text>
         </Box>
-        <JourneyStatusBadge status={journey.status} />
+        <HStack gap="2">
+          <ItemTypeBadge itemType={journey.itemType} />
+          <JourneyStatusBadge status={journey.status} />
+        </HStack>
       </HStack>
 
       <HStack color="text.muted" flexWrap="wrap" fontSize="sm" gap="4" mt="3">
@@ -46,6 +53,7 @@ export function JourneyCard({ journey, to }: JourneyCardProps) {
         </Text>
         <Text>{journey.floristName ? `Florist: ${journey.floristName}` : 'Chưa phân công'}</Text>
       </HStack>
+      {actions}
     </Box>
   )
 }

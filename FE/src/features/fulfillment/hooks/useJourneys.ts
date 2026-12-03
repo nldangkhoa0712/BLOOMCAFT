@@ -47,6 +47,18 @@ export function useJourneyQuery(scope: JourneyScope, journeyId: string) {
   })
 }
 
+/** Lịch sử phân công của một hành trình (chỉ admin). */
+export function useAssignmentsQuery(journeyId: string) {
+  const authenticated = useAuthenticated()
+
+  return useQuery({
+    enabled: authenticated,
+    queryFn: () => adminJourneyService.assignments(journeyId),
+    queryKey: journeyKeys.assignments(journeyId),
+    staleTime: 5_000,
+  })
+}
+
 export function useFloristsQuery() {
   const authenticated = useAuthenticated()
 
@@ -66,6 +78,7 @@ function useAfterChange(scope: JourneyScope, journeyId: string) {
     queryClient.setQueryData(journeyKeys.detail(scope, journeyId), journey)
     void queryClient.invalidateQueries({ queryKey: journeyKeys.lists(scope) })
     void queryClient.invalidateQueries({ queryKey: journeyKeys.florists() })
+    void queryClient.invalidateQueries({ queryKey: journeyKeys.assignments(journeyId) })
     void queryClient.invalidateQueries({ queryKey: orderKeys.detail(journey.orderId) })
   }
 }
