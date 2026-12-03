@@ -1,12 +1,16 @@
 import { Box, Container, Flex, HStack, Text } from '@chakra-ui/react'
+import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 
 import { CartButton } from '@/features/cart/components/CartButton'
 import { DesktopNav, MobileNav } from '@/shared/layouts/MainNav'
 import { UserMenu } from '@/shared/layouts/UserMenu'
+import { useRouteTitle } from '@/shared/lib/routeTitle'
 import { ThemeSwitcher } from '@/shared/theme/ThemeSwitcher'
+import { PageFallback } from '@/shared/ui/PageFallback'
 
 export function AppLayout() {
+  useRouteTitle()
   return (
     <Flex bg="background.main" color="text.body" minH="100vh" direction="column">
       <Box
@@ -51,7 +55,9 @@ export function AppLayout() {
 
       <Box as="main" flex="1">
         <Container maxW="7xl">
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </Container>
       </Box>
 

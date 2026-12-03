@@ -17,10 +17,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { UserMenu } from '@/shared/layouts/UserMenu'
+import { useRouteTitle } from '@/shared/lib/routeTitle'
 import { ThemeSwitcher } from '@/shared/theme/ThemeSwitcher'
+import { PageFallback } from '@/shared/ui/PageFallback'
 
 interface AdminNavItem {
   icon: LucideIcon
@@ -156,6 +159,7 @@ function MobileAdminNav() {
 
 /** Layout riêng cho khu quản trị: gọn, ưu tiên bảng/biểu mẫu, khác storefront. */
 export function AdminLayout() {
+  useRouteTitle()
   return (
     <Flex bg="background.main" color="text.body" direction="column" minH="100vh">
       <Box
@@ -203,7 +207,9 @@ export function AdminLayout() {
           <AdminNav />
         </Box>
         <Box as="main" flex="1" minW="0" px={{ base: '4', md: '8' }} py={{ base: '6', md: '8' }}>
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </Box>
       </Flex>
     </Flex>
