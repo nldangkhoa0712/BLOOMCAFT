@@ -80,6 +80,13 @@ export function useOrderQuery(orderId: string) {
     enabled: authenticated,
     queryFn: () => orderService.get(orderId),
     queryKey: orderKeys.detail(orderId),
+    // Khách đang theo dõi hành trình làm hoa: tự làm mới mỗi 30 giây, dừng khi tab bị ẩn hoặc hành trình đã xong.
+    refetchInterval: (current) => {
+      const journeys = current.state.data?.journeys ?? []
+      const active = journeys.some((journey) => journey.status !== 'COMPLETED' && journey.status !== 'CANCELLED')
+      return active ? 30_000 : false
+    },
+    refetchIntervalInBackground: false,
     staleTime: 15_000,
   })
 
