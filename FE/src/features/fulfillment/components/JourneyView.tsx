@@ -1,4 +1,4 @@
-import { Box, Heading, HStack, Text, Textarea } from '@chakra-ui/react'
+import { Box, Heading, HStack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -8,12 +8,14 @@ import { FilterLabel } from '@/features/fulfillment/components/FilterLabel'
 import { JourneyStatusBadge, StepStatusBadge } from '@/features/fulfillment/components/JourneyBadges'
 import { AssignmentHistoryPanel, ItemTypeBadge, RecipePanel } from '@/features/fulfillment/components/JourneyPanels'
 import { PhotoUploader } from '@/features/fulfillment/components/PhotoUploader'
+import { FinishedPhotos, QcPanel } from '@/features/fulfillment/components/QcPanel'
 import {
   useAddPhotoMutation,
   useAssignMutation,
   useFloristsQuery,
+  useDeletePhotoMutation,
   useJourneyQuery,
-  useReviewMutation,
+  useSetPhotoPublicMutation,
   useStepMutation,
 } from '@/features/fulfillment/hooks/useJourneys'
 import type { JourneyDetail, StepAction, StepCode } from '@/features/fulfillment/types/journey'
@@ -84,59 +86,6 @@ function AssignPanel({ journey }: { journey: JourneyDetail }) {
   )
 }
 
-function QcPanel({ journey }: { journey: JourneyDetail }) {
-  const review = useReviewMutation(journey.id)
-  const [remarks, setRemarks] = useState('')
-  const [validation, setValidation] = useState<string | null>(null)
-
-  function submit(result: 'APPROVED' | 'REJECTED') {
-    const note = remarks.trim()
-    if (result === 'REJECTED' && note === '') return setValidation('Cần nhập ghi chú khi từ chối')
-    setValidation(null)
-    review.mutate({ result, ...(note ? { remarks: note } : {}) }, { onSuccess: () => setRemarks('') })
-  }
-
-  return (
-    <Box {...cardProps} borderColor="primary.main">
-      <Heading as="h2" color="text.heading" size="lg">
-        Kiểm tra chất lượng
-      </Heading>
-      <Text color="text.muted" fontSize="sm" mt="1">
-        Bó hoa đã cắm xong và đang chờ kiểm tra. Từ chối bắt buộc có ghi chú để florist làm lại.
-      </Text>
-      {review.error ? (
-        <Box mt="3">
-          <FormErrorAlert message={normalizeApiError(review.error).message} />
-        </Box>
-      ) : null}
-      <Textarea
-        aria-label="Ghi chú kiểm tra"
-        bg="surface.card"
-        borderColor="border.default"
-        maxLength={500}
-        mt="3"
-        onChange={(event) => setRemarks(event.target.value)}
-        placeholder="Ghi chú (bắt buộc khi từ chối)"
-        rows={3}
-        value={remarks}
-      />
-      {validation ? (
-        <Text color="primary.main" fontSize="sm" mt="1" role="alert">
-          {validation}
-        </Text>
-      ) : null}
-      <HStack gap="3" mt="3">
-        <PrimaryButton loading={review.isPending && review.variables?.result === 'APPROVED'} onClick={() => submit('APPROVED')}>
-          Duyệt
-        </PrimaryButton>
-        <PrimaryButton disabled={review.isPending} onClick={() => submit('REJECTED')} variant="outline">
-          Từ chối, yêu cầu làm lại
-        </PrimaryButton>
-      </HStack>
-    </Box>
-  )
-}
-
 interface JourneyViewProps {
   journeyId: string
   scope: JourneyScope
@@ -147,6 +96,8 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
   const journeyQuery = useJourneyQuery(scope, journeyId)
   const stepMutation = useStepMutation(scope, journeyId)
   const addPhoto = useAddPhotoMutation(scope, journeyId)
+  const deletePhoto = useDeletePhotoMutation(scope, journeyId)
+  const setPhotoPublic = useSetPhotoPublicMutation(scope, journeyId)
 
   if (journeyQuery.isPending) {
     return (
@@ -180,7 +131,17 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
   const actions = availableActions(journey, role)
   const stepActions = actions.filter((action): action is Extract<StepAction, { step: StepCode }> => action.kind !== 'qc')
   const canQc = actions.some((action) => action.kind === 'qc')
-  const canPhoto = journey.status !== 'CANCELLED'
+  const closed = journey.status === 'CANCELLED' || journey.status === 'COMPLETED'
+  const canPhoto = !closed
+  const qcApproved = journey.steps.some((step) => step.code === 'QC' && step.status === 'COMPLETED')
+  // Florist không xoá được ảnh sau khi QC đã duyệt (BE chặn); admin luôn được.
+  const canDeletePhoto = !closed && (scope === 'admin' || !qcApproved)
+  const arranging = journey.steps.find((step) => step.code === 'ARRANGING')
+  const needsRework = arranging?.status === 'REWORK_REQUIRED'
+  const lastRejection = [...journey.qualityChecks].reverse().find((check) => check.result === 'REJECTED')
+  const missingFinishedPhoto =
+    scope === 'florist' && arranging?.status === 'IN_PROGRESS' && arranging.photos.length === 0
+  const photoMutationError = deletePhoto.error ?? setPhotoPublic.error
 
   return (
     <Box as="section" display="grid" gap="6">
@@ -214,6 +175,32 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
 
       {stepMutation.error ? <FormErrorAlert message={normalizeApiError(stepMutation.error).message} /> : null}
       {addPhoto.error ? <FormErrorAlert message={normalizeApiError(addPhoto.error).message} /> : null}
+      {photoMutationError ? <FormErrorAlert message={normalizeApiError(photoMutationError).message} /> : null}
+
+      {needsRework ? (
+        <Box {...cardProps} borderColor="primary.main" role="alert">
+          <Heading as="h2" color="text.heading" size="lg">
+            Cần làm lại bước cắm hoa
+          </Heading>
+          <Text color="text.body" mt="1" whiteSpace="pre-wrap">
+            {lastRejection?.remarks ?? 'Bó hoa chưa đạt kiểm tra chất lượng.'}
+          </Text>
+          {lastRejection ? (
+            <Text color="text.muted" fontSize="sm" mt="1">
+              Lần kiểm tra {lastRejection.attemptNumber} · {lastRejection.reviewerName} · {formatDateTime(lastRejection.checkedAt)}
+            </Text>
+          ) : null}
+          <Text color="text.muted" fontSize="sm" mt="2">
+            Bắt đầu lại bước cắm hoa, cập nhật ảnh thành phẩm rồi hoàn thành để gửi kiểm tra lại.
+          </Text>
+        </Box>
+      ) : null}
+
+      {missingFinishedPhoto ? (
+        <Text color="primary.main" fontSize="sm" role="status">
+          Cần thêm ít nhất một ảnh thành phẩm ở bước cắm hoa trước khi hoàn thành.
+        </Text>
+      ) : null}
 
       {stepActions.length > 0 ? (
         <Box {...cardProps} borderColor="primary.main">
@@ -235,7 +222,18 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
         </Box>
       ) : null}
 
-      {canQc ? <QcPanel journey={journey} /> : null}
+      {canQc ? (
+        <Box {...cardProps} borderColor="primary.main">
+          <Heading as="h2" color="text.heading" size="lg">
+            Kiểm tra chất lượng
+          </Heading>
+          <Text color="text.muted" fontSize="sm" mb="3" mt="1">
+            Bó hoa đã cắm xong và đang chờ kiểm tra. Từ chối bắt buộc có lý do để florist làm lại.
+          </Text>
+          <FinishedPhotos journey={journey} />
+          <QcPanel compact journey={journey} />
+        </Box>
+      ) : null}
 
       <RecipePanel journey={journey} />
 
@@ -284,6 +282,32 @@ export function JourneyView({ journeyId, scope }: JourneyViewProps) {
                         {photo.isPublic ? 'Khách xem được' : 'Chỉ nội bộ'}
                         {photo.caption ? ` · ${photo.caption}` : ''}
                       </Text>
+                      {canPhoto ? (
+                        <HStack flexWrap="wrap" gap="1" mt="1">
+                          <PrimaryButton
+                            aria-label={`${photo.isPublic ? 'Ẩn khỏi khách' : 'Hiện cho khách'}: ảnh bước ${stepLabels[step.code]}`}
+                            disabled={setPhotoPublic.isPending}
+                            onClick={() => setPhotoPublic.mutate({ isPublic: !photo.isPublic, photoId: photo.id })}
+                            size="2xs"
+                            variant="outline"
+                          >
+                            {photo.isPublic ? 'Ẩn khỏi khách' : 'Hiện cho khách'}
+                          </PrimaryButton>
+                          {canDeletePhoto ? (
+                            <PrimaryButton
+                              aria-label={`Xoá ảnh bước ${stepLabels[step.code]}`}
+                              disabled={deletePhoto.isPending}
+                              onClick={() => {
+                                if (window.confirm('Xoá ảnh này?')) deletePhoto.mutate(photo.id)
+                              }}
+                              size="2xs"
+                              variant="outline"
+                            >
+                              Xoá
+                            </PrimaryButton>
+                          ) : null}
+                        </HStack>
+                      ) : null}
                     </Box>
                   ))}
                 </Box>

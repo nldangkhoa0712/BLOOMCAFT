@@ -1,4 +1,4 @@
-import { Box, HStack, Text } from '@chakra-ui/react'
+import { Badge, Box, HStack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -41,6 +41,11 @@ export function JourneyCard({ actions, journey, to }: JourneyCardProps) {
         </Box>
         <HStack gap="2">
           <ItemTypeBadge itemType={journey.itemType} />
+          {journey.steps.some((step) => step.status === 'REWORK_REQUIRED') ? (
+            <Badge bg="accent.peach" borderRadius="full" color="accent.onPeach" px="2.5" py="0.5">
+              Cần làm lại
+            </Badge>
+          ) : null}
           <JourneyStatusBadge status={journey.status} />
         </HStack>
       </HStack>

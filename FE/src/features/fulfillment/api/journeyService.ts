@@ -47,8 +47,7 @@ const photoSchema = z.object({
   secureUrl: z.string(),
 })
 
-/** Công thức florist làm theo, đọc từ bản chụp lúc đặt; 
-ull với sản phẩm có sẵn. */
+/** Công thức florist làm theo, đọc từ bản chụp lúc đặt; null với sản phẩm có sẵn. */
 const recipeSchema = z.object({
   ingredients: z.array(
     z.object({
@@ -173,6 +172,12 @@ export function createJourneyService(client: AxiosInstance, scope: JourneyScope)
 
     completeStep: (journeyId: string, step: StepCode, note?: string) =>
       run(() => client.post(`${journeyPath(journeyId)}/steps/${step}/complete`, note ? { note } : {}), parseDetail),
+
+    deletePhoto: (journeyId: string, photoId: string) =>
+      run(() => client.delete(`${journeyPath(journeyId)}/photos/${encodeURIComponent(photoId)}`), parseDetail),
+
+    setPhotoPublic: (journeyId: string, photoId: string, isPublic: boolean) =>
+      run(() => client.patch(`${journeyPath(journeyId)}/photos/${encodeURIComponent(photoId)}`, { isPublic }), parseDetail),
 
     florists: () =>
       run(

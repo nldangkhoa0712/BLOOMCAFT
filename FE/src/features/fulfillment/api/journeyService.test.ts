@@ -115,6 +115,21 @@ describe('journeyService', () => {
     expect((body.get('image') as File).name).toBe('anh.jpg')
   })
 
+  it('xoá ảnh và đổi cờ công khai gọi đúng đường dẫn', async () => {
+    const requests: InternalAxiosRequestConfig[] = []
+    const service = createJourneyService(createClient({ data: detail, success: true }, requests), 'florist')
+    const photoId = '33333333-3333-4333-8333-333333333333'
+
+    await service.setPhotoPublic(journeyId, photoId, true)
+    await service.deletePhoto(journeyId, photoId)
+
+    expect(requests[0]?.method).toBe('patch')
+    expect(requests[0]?.url).toBe(`/api/v1/florist/journeys/${journeyId}/photos/${photoId}`)
+    expect(JSON.parse(String(requests[0]?.data))).toEqual({ isPublic: true })
+    expect(requests[1]?.method).toBe('delete')
+    expect(requests[1]?.url).toBe(`/api/v1/florist/journeys/${journeyId}/photos/${photoId}`)
+  })
+
   it('đọc công thức, nguyên liệu và hướng dẫn của bó hoa thiết kế AI', async () => {
     const recipe = {
       ingredients: [{ code: 'HONG', ingredientId: null, name: 'Hồng pastel', quantity: '10.000', unit: 'cành' }],

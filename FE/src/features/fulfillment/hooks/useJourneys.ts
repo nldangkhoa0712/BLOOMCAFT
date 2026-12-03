@@ -119,6 +119,29 @@ export function useAssignMutation(journeyId: string) {
   })
 }
 
+export function useDeletePhotoMutation(scope: JourneyScope, journeyId: string) {
+  const afterChange = useAfterChange(scope, journeyId)
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (photoId: string) => services[scope].deletePhoto(journeyId, photoId),
+    onError: () => void queryClient.invalidateQueries({ queryKey: journeyKeys.detail(scope, journeyId) }),
+    onSuccess: afterChange,
+  })
+}
+
+export function useSetPhotoPublicMutation(scope: JourneyScope, journeyId: string) {
+  const afterChange = useAfterChange(scope, journeyId)
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: { isPublic: boolean; photoId: string }) =>
+      services[scope].setPhotoPublic(journeyId, input.photoId, input.isPublic),
+    onError: () => void queryClient.invalidateQueries({ queryKey: journeyKeys.detail(scope, journeyId) }),
+    onSuccess: afterChange,
+  })
+}
+
 export function useAddPhotoMutation(scope: JourneyScope, journeyId: string) {
   const afterChange = useAfterChange(scope, journeyId)
 
